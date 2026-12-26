@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { set19, templates } from "@/config";
+import { GENERATOR_VERSION } from "@/config/drill";
 import { generateLobby } from "./generator";
 import { findCarry, solve } from "./solve";
 import type { AnswerKey, Lobby } from "./types";
@@ -117,4 +119,24 @@ test("you hold one or two copies and need the rest of three", () => {
 test("zero to three opponents contest you, and every count happens", () => {
   const seen = new Set(lobbies.map(({ key }) => key.contesters.length));
   expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+});
+
+test("nobody holds three one-stars of a champion, because TFT would combine them", () => {
+  for (const { lobby } of lobbies) {
+    for (const player of [lobby.me, ...lobby.opponents]) {
+      const ones = [...player.board, ...player.bench].filter((u) => u.star === 1).map((u) => u.championId);
+      const stuck = ones.find((id) => ones.filter((other) => other === id).length >= 3);
+      if (stuck) throw new Error(`seed ${lobby.seed}: ${player.name} has three one-star ${stuck}`);
+    }
+  }
+});
+
+// Fails when a seed starts to produce something else. If you meant that, raise GENERATOR_VERSION
+// in src/config/drill.ts and add the new version's fingerprint here.
+const FINGERPRINTS: Record<number, string> = { 2: "860d33ffb6f064ef" };
+
+test("seeds only change when the generator version does", () => {
+  const sample = lobbies.slice(0, 200).map(({ lobby }) => lobby);
+  const fingerprint = createHash("sha256").update(JSON.stringify(sample)).digest("hex").slice(0, 16);
+  expect(fingerprint).toBe(FINGERPRINTS[GENERATOR_VERSION]);
 });

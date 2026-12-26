@@ -5,7 +5,7 @@ export const DEAD_ZONE = 0.05;
 export const COPIES_FOR_TWO_STAR = 3;
 export const GOLD_RANGE = [20, 60] as const;
 /** Raise this when code, config or templates change what a seed produces. */
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 export const CARRY_ITEMS = [
   "Infinity Edge",
   "Last Whisper",

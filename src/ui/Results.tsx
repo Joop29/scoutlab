@@ -27,7 +27,7 @@ export function Results({ lobby, answers, onNext }: Props) {
     { question: `Who holds ${target}?`, yours: players(answers.contesters), right: players(key.contesters) },
     { question: "Copies left", yours: String(answers.copiesLeft), right: String(key.copiesLeft) },
     { question: `${next.name}'s carry side`, yours: answers.carrySide, right: key.carrySide },
-    { question: "Best call", yours: PLAY_TEXT[answers.play], right: PLAY_TEXT[key.play] },
+    { question: "Call by this drill's rule", yours: PLAY_TEXT[answers.play], right: PLAY_TEXT[key.play] },
   ];
 
   return (
@@ -137,8 +137,8 @@ function MathPanel({ lobby, answerKey, target }: { lobby: Lobby; answerKey: Answ
             {fourCostsLeft(lobby, set19)} four-costs left are {target}.
           </p>
           <p>
-            That gives a <strong>{percent(answerKey.hitChance)}</strong> chance to find{" "}
-            {copiesText(lobby.copiesNeeded)}. By this drill&apos;s rule, {percent(ROLL_THRESHOLD)} or more
+            So the chance to find {copiesText(lobby.copiesNeeded)} is{" "}
+            <strong>{percent(answerKey.hitChance)}</strong>. By this drill&apos;s rule, {percent(ROLL_THRESHOLD)} or more
             means roll, so the answer is {PLAY_TEXT[answerKey.play]}. In a real game, your health and board
             can change that.
           </p>

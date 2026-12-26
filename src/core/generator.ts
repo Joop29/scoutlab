@@ -134,7 +134,12 @@ function buildPlayer(ctx: Context, name: string, deal: TargetDeal): Player | nul
 
   const bench: Unit[] = deal.bench ? [{ championId: target.id, star: deal.bench, items: [] }] : [];
   for (let i = rng.int(2, 5); i > 0; i--) {
-    const { id } = rng.pick(base.filter((c) => c.id !== target.id && pool.left(c.id) > 0));
+    // A third one-star would combine into a two-star, so it can't sit on a bench.
+    const oneStars = (id: string) =>
+      [...units, ...bench].filter((u) => u.championId === id && u.star === 1).length;
+    const { id } = rng.pick(
+      base.filter((c) => c.id !== target.id && pool.left(c.id) > 0 && oneStars(c.id) < 2),
+    );
     pool.take(id, 1);
     bench.push({ championId: id, star: 1, items: [] });
   }
