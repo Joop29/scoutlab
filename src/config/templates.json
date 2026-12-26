@@ -1,0 +1,14 @@
+[
+  {"id": "kda-ahri", "carryId": "ahri", "unitIds": ["ahri", "leona", "neeko", "lillia", "gragas", "kai-sa", "garen", "viego"]},
+  {"id": "pentakill-viego", "carryId": "viego", "unitIds": ["viego", "yorick", "olaf", "gnar", "karthus", "garen", "mel", "swain"]},
+  {"id": "rock-locke", "carryId": "locke", "unitIds": ["locke", "swain", "olaf", "varus", "camille", "bard", "yunara", "shyvana"]},
+  {"id": "ionic-aurora", "carryId": "aurora", "unitIds": ["aurora", "shyvana", "elise", "annie", "briar", "lux", "swain", "graves"]},
+  {"id": "classical-jhin", "carryId": "jhin", "unitIds": ["jhin", "katarina", "lucian", "varus", "neeko", "yuumi", "k-sante", "leona"]},
+  {"id": "hitmaker-xayah", "carryId": "xayah", "unitIds": ["xayah", "senna", "lucian", "miss-fortune", "leona", "k-sante", "garen", "dr-mundo"]},
+  {"id": "heartsteel-yone", "carryId": "yone", "unitIds": ["yone", "kayn", "sett", "ezreal", "k-sante", "viego", "briar", "leona"]},
+  {"id": "illbeats-draven", "carryId": "draven", "unitIds": ["draven", "kai-sa", "twisted-fate", "gnar", "braum", "illaoi", "yuumi", "swain"]},
+  {"id": "true-damage-qiyana", "carryId": "qiyana", "unitIds": ["qiyana", "ekko", "kennen", "senna", "graves", "aurora", "k-sante", "gragas"]},
+  {"id": "bodyguard-jax", "carryId": "jax", "unitIds": ["jax", "lillia", "k-sante", "kennen", "leona", "vi", "yunara", "bard"]},
+  {"id": "arcanist-mel", "carryId": "mel", "unitIds": ["mel", "swain", "annie", "ziggs", "zoe", "karthus", "rell", "garen"]},
+  {"id": "prodigy-malzahar", "carryId": "malzahar", "unitIds": ["malzahar", "amumu", "ekko", "braum", "lux", "neeko", "yuumi", "leona"]}
+]
