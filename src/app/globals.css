@@ -165,8 +165,12 @@ p {
 .timers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.6rem;
   margin-top: -0.5rem;
+}
+
+.timers .button {
+  padding-inline: 0.9rem;
 }
 
 .facts {
@@ -603,6 +607,12 @@ legend {
   }
 }
 
+@media (hover: none) {
+  .key-hint {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .header,
   .page,
@@ -620,5 +630,7 @@ legend {
 
   .unit-name {
     font-size: 0.75rem;
+    font-stretch: 62%;
+    letter-spacing: -0.02em;
   }
 }

@@ -41,7 +41,7 @@ export function Scout({ lobby, seconds, onDone }: Props) {
       </div>
       <BoardView player={lobby.opponents[shown]} />
       <div className="scout-end">
-        <p>Press 1 to 7 to switch boards.</p>
+        <p className="key-hint">Press 1 to 7 to switch boards.</p>
         <button className="button button-quiet" onClick={onDone}>
           I&apos;m done scouting
         </button>
