@@ -176,3 +176,12 @@ describe("each target explains its lobby from the boards", () => {
     expect(panel()).toHaveTextContent(`Your chance was ${Math.round(key.hitChance * 100)}%, close to the line.`);
   });
 });
+
+test("the button at the end of the results keeps practice going", () => {
+  history(10, 1);
+  open("/?practice=1");
+  finish();
+  click("Play another lobby");
+  finish();
+  expect(panel()).toBeInTheDocument();
+});
