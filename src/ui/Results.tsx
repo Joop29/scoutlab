@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { set19 } from "@/config";
 import { COPIES_FOR_TWO_STAR, ROLL_THRESHOLD } from "@/config/drill";
 import { grade, missCost } from "@/core/grading";
@@ -10,21 +9,17 @@ import type { AnswerKey, Answers, Lobby, MissCost } from "@/core/types";
 import { BoardView } from "./BoardView";
 import { PLAY_TEXT, championOf, copiesText, percent } from "./names";
 import { PhaseHeading } from "./PhaseHeading";
-import { type Current, currentWeakSpot } from "./practice";
-import { PracticePanel } from "./PracticePanel";
 
 type Props = {
   lobby: Lobby;
   answers: Answers;
-  practice: Current["practice"];
-  onNext: () => void;
-  onNextPractice: () => void;
+  /** What the player can do next. */
+  actions: ReactNode;
+  /** Adds a second way on at the end of the page. */
+  onAgain?: () => void;
 };
 
-export function Results({ lobby, answers, practice, onNext, onNextPractice }: Props) {
-  // This drill is already saved, so it can be the one that ends practice.
-  const [practiceOver] = useState(() => practice !== null && currentWeakSpot().kind !== "found");
-  const practicing = practice !== null && !practiceOver;
+export function Results({ lobby, answers, actions, onAgain }: Props) {
   const key = useMemo(() => solve(lobby, set19), [lobby]);
   const correct = grade(answers, key);
   const miss = missCost(answers.copiesLeft, lobby, set19);
@@ -67,28 +62,7 @@ export function Results({ lobby, answers, practice, onNext, onNextPractice }: Pr
           ))}
         </tbody>
       </table>
-      <div className="actions">
-        {practicing ? (
-          <>
-            <button className="button" onClick={onNextPractice}>
-              Next practice lobby
-            </button>
-            <button className="button button-quiet" onClick={onNext}>
-              Stop practicing
-            </button>
-          </>
-        ) : (
-          <button className="button" onClick={onNext}>
-            Next lobby
-          </button>
-        )}
-        <Link href="/report" prefetch={false}>
-          See your report
-        </Link>
-      </div>
-      {practice && (
-        <PracticePanel lobby={lobby} answerKey={key} target={practice.target} over={practiceOver} />
-      )}
+      {actions}
 
       <MathPanel lobby={lobby} answerKey={key} target={target} />
 
@@ -106,9 +80,11 @@ export function Results({ lobby, answers, practice, onNext, onNextPractice }: Pr
           />
         ))}
       </div>
-      <button className="button" onClick={practicing ? onNextPractice : onNext}>
-        Play another lobby
-      </button>
+      {onAgain && (
+        <button className="button" onClick={onAgain}>
+          Play another lobby
+        </button>
+      )}
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TIMERS } from "@/config/drill";
 import type { Lobby } from "@/core/types";
 import { BoardView } from "./BoardView";
@@ -7,16 +8,16 @@ import { PhaseHeading } from "./PhaseHeading";
 
 const DIFFICULTY: Record<(typeof TIMERS)[number], string> = { 30: "easy", 15: "medium", 8: "hard" };
 
-export function Brief({ lobby, onStart }: { lobby: Lobby; onStart: (seconds: number) => void }) {
+type Props = { lobby: Lobby; title: string; lead: string; children: ReactNode };
+
+/** `children` is how the player starts. */
+export function Brief({ lobby, title, lead, children }: Props) {
   const target = championOf(lobby.targetId).name;
   return (
     <main className="page brief">
       <div className="brief-text">
-        <PhaseHeading>Who else is holding {target}?</PhaseHeading>
-        <p className="lead">
-          Look through seven opponents&apos; boards and benches before the clock runs out. Then answer
-          four questions from memory.
-        </p>
+        <PhaseHeading>{title}</PhaseHeading>
+        <p className="lead">{lead}</p>
         <Facts lobby={lobby} />
         <h2>What to look for</h2>
         <ul className="look-for">
@@ -26,16 +27,24 @@ export function Brief({ lobby, onStart }: { lobby: Lobby; onStart: (seconds: num
             unit with three items.
           </li>
         </ul>
-        <h2 id="timers">How long do you want?</h2>
-        <div className="timers" role="group" aria-labelledby="timers">
-          {TIMERS.map((seconds) => (
-            <button key={seconds} className="button" onClick={() => onStart(seconds)}>
-              {seconds} seconds <small>{DIFFICULTY[seconds]}</small>
-            </button>
-          ))}
-        </div>
+        {children}
       </div>
       <BoardView player={lobby.me} />
     </main>
+  );
+}
+
+export function TimerChoice({ onStart }: { onStart: (seconds: number) => void }) {
+  return (
+    <>
+      <h2 id="timers">How long do you want?</h2>
+      <div className="timers" role="group" aria-labelledby="timers">
+        {TIMERS.map((seconds) => (
+          <button key={seconds} className="button" onClick={() => onStart(seconds)}>
+            {seconds} seconds <small>{DIFFICULTY[seconds]}</small>
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

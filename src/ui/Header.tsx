@@ -9,9 +9,14 @@ export function Header() {
         ScoutLab
       </a>
       {/* Preloading asks for a file the static export doesn't write, which logs a 404. */}
-      <Link href="/report" prefetch={false}>
-        Your report
-      </Link>
+      <nav className="actions">
+        <Link href="/daily" prefetch={false}>
+          Daily
+        </Link>
+        <Link href="/report" prefetch={false}>
+          Your report
+        </Link>
+      </nav>
     </header>
   );
 }

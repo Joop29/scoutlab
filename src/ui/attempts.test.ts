@@ -46,6 +46,7 @@ test.each([
   ["an unknown call", { ...attempt, answers: { ...attempt.answers, play: "fold" } }],
   ["bad holders", { ...attempt, answers: { ...attempt.answers, contesters: ["1"] } }],
   ["an unknown practice question", { ...attempt, practice: 7 }],
+  ["a bad daily date", { ...attempt, daily: "today" }],
   ["a bad seed", { ...attempt, seed: null }],
 ])("a damaged entry (%s) is skipped and the rest are kept", (_, bad) => {
   store([bad, attempt]);
@@ -62,6 +63,11 @@ test("a damaged answer key is dropped but the drill is kept", () => {
 test("the practice question is kept", () => {
   saveAttempt({ ...attempt, practice: 2 });
   expect(readAttempts()[0].practice).toBe(2);
+});
+
+test("the daily date is kept", () => {
+  saveAttempt({ ...attempt, daily: "2026-12-28" });
+  expect(readAttempts()[0].daily).toBe("2026-12-28");
 });
 
 test("clearing removes every drill", () => {

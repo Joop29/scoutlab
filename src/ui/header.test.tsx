@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { Header } from "./Header";
 
-test("the header links to a new lobby and to the report", () => {
+test("the header links to a new lobby, the daily lobby and the report", () => {
   render(<Header />);
   expect(screen.getByRole("link", { name: "ScoutLab" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Daily" })).toHaveAttribute("href", "/daily");
   expect(screen.getByRole("link", { name: "Your report" })).toHaveAttribute("href", "/report");
 });
 

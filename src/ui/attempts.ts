@@ -1,4 +1,8 @@
-import type { AnswerKey, Answers, Attempt, Question } from "@/core/types";
+import { set19 } from "@/config";
+import { grade } from "@/core/grading";
+import { solve } from "@/core/solve";
+import type { AnswerKey, Answers, Attempt, Lobby, Question } from "@/core/types";
+import { isDay } from "./day";
 
 export const ATTEMPTS_KEY = "scoutlab.attempts";
 
@@ -36,7 +40,8 @@ function parseAttempt(x: unknown): Attempt | null {
     x.correct.length !== 4 ||
     !x.correct.every((c) => typeof c === "boolean") ||
     typeof x.finishedAt !== "string" ||
-    !(x.practice === undefined || isQuestion(x.practice))
+    !(x.practice === undefined || isQuestion(x.practice)) ||
+    !(x.daily === undefined || isDay(x.daily))
   ) {
     return null;
   }
@@ -44,6 +49,7 @@ function parseAttempt(x: unknown): Attempt | null {
   const attempt: Attempt = { seed, generatorVersion, seconds, answers, correct, finishedAt };
   if (isKey(x.key)) attempt.key = x.key;
   if (x.practice !== undefined) attempt.practice = x.practice;
+  if (x.daily !== undefined) attempt.daily = x.daily;
   return attempt;
 }
 
@@ -65,6 +71,22 @@ export function saveAttempt(attempt: Attempt): void {
   } catch {
     // Storage is full or blocked.
   }
+}
+
+/** Grades a finished drill and saves it. */
+export function saveDrill(
+  lobby: Lobby,
+  seconds: number,
+  answers: Answers,
+  kind: Pick<Attempt, "practice" | "daily"> = {},
+): Attempt {
+  const { seed, generatorVersion } = lobby;
+  const key = solve(lobby, set19);
+  const correct = grade(answers, key);
+  const finishedAt = new Date().toISOString();
+  const attempt: Attempt = { seed, generatorVersion, seconds, answers, correct, key, ...kind, finishedAt };
+  saveAttempt(attempt);
+  return attempt;
 }
 
 export function clearAttempts(): void {

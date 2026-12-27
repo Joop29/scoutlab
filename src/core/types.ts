@@ -73,5 +73,7 @@ export type Attempt = {
   key?: AnswerKey;
   /** The question this lobby was picked to test. Missing on normal drills. */
   practice?: Question;
+  /** The day this was the Daily Lobby, as YYYY-MM-DD. Missing on other drills. */
+  daily?: string;
   finishedAt: string;
 };

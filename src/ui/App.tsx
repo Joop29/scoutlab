@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { set19 } from "@/config";
-import { grade } from "@/core/grading";
-import { solve } from "@/core/solve";
-import type { Answers } from "@/core/types";
-import { saveAttempt } from "./attempts";
-import { Brief } from "./Brief";
+import type { Answers, Lobby } from "@/core/types";
+import { saveDrill } from "./attempts";
+import { Brief, TimerChoice } from "./Brief";
+import { DrillActions } from "./DrillActions";
+import { championOf } from "./names";
 import { Quiz } from "./Quiz";
 import { Results } from "./Results";
 import { Scout } from "./Scout";
-import { type Current, normalDrill, openDrill, practiceDrill, rememberDrill } from "./practice";
+import { type Current, currentWeakSpot, normalDrill, openDrill, practiceDrill, rememberDrill } from "./practice";
 import { useDrill } from "./useDrill";
 
 export function App() {
@@ -38,31 +37,30 @@ function Drill({ current: { seed, practice }, onNext, onNextPractice }: DrillPro
 
   switch (state.phase) {
     case "brief":
-      return <Brief lobby={lobby} onStart={(seconds) => dispatch({ type: "start", seconds })} />;
+      return (
+        <Brief
+          lobby={lobby}
+          title={`Who else is holding ${championOf(lobby.targetId).name}?`}
+          lead="Look through seven opponents' boards and benches before the clock runs out. Then answer four questions from memory."
+        >
+          <TimerChoice onStart={(seconds) => dispatch({ type: "start", seconds })} />
+        </Brief>
+      );
     case "scout":
       return (
         <Scout lobby={lobby} seconds={state.seconds} onDone={() => dispatch({ type: "finishScout" })} />
       );
     case "quiz": {
       const submit = (answers: Answers) => {
-        const key = solve(lobby, set19);
-        saveAttempt({
-          seed,
-          generatorVersion: lobby.generatorVersion,
-          seconds: state.seconds,
-          answers,
-          correct: grade(answers, key),
-          key,
-          ...(practice && practice.target !== null && { practice: practice.target }),
-          finishedAt: new Date().toISOString(),
-        });
+        const target = practice?.target ?? null;
+        saveDrill(lobby, state.seconds, answers, target === null ? {} : { practice: target });
         dispatch({ type: "submit", answers });
       };
       return <Quiz lobby={lobby} onSubmit={submit} />;
     }
     case "results":
       return (
-        <Results
+        <DrillResults
           lobby={lobby}
           answers={state.answers}
           practice={practice}
@@ -71,4 +69,32 @@ function Drill({ current: { seed, practice }, onNext, onNextPractice }: DrillPro
         />
       );
   }
+}
+
+type DrillResultsProps = Omit<DrillProps, "current"> & {
+  lobby: Lobby;
+  answers: Answers;
+  practice: Current["practice"];
+};
+
+function DrillResults({ lobby, answers, practice, onNext, onNextPractice }: DrillResultsProps) {
+  // This drill is already saved, so it can be the one that ends practice.
+  const [practiceOver] = useState(() => practice !== null && currentWeakSpot().kind !== "found");
+  const practicing = practice !== null && !practiceOver;
+  return (
+    <Results
+      lobby={lobby}
+      answers={answers}
+      actions={
+        <DrillActions
+          lobby={lobby}
+          practice={practice}
+          practiceOver={practiceOver}
+          onNext={onNext}
+          onNextPractice={onNextPractice}
+        />
+      }
+      onAgain={practicing ? onNextPractice : onNext}
+    />
+  );
 }
