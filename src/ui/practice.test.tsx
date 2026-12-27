@@ -136,7 +136,7 @@ test("opening practice without a weak spot gives a normal lobby", () => {
 });
 
 test("a damaged practice note is ignored", () => {
-  sessionStorage.setItem("scoutlab.practice", '{"seed":42,"target":9}');
+  sessionStorage.setItem("scoutlab.practice", '[null,{"seed":42,"target":9}]');
   open("/?seed=42");
   finish();
   expect(panel()).not.toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("each target explains its lobby from the boards", () => {
   function results(target: Question) {
     history(10, target);
     const seed = findSeed((lobby, key) => fitsPractice(target, lobby, key));
-    sessionStorage.setItem("scoutlab.practice", JSON.stringify({ seed, target }));
+    sessionStorage.setItem("scoutlab.practice", JSON.stringify([{ seed, target }]));
     open(`/?seed=${seed}`);
     const opened = current();
     finish();
@@ -184,4 +184,42 @@ test("the button at the end of the results keeps practice going", () => {
   click("Play another lobby");
   finish();
   expect(panel()).toBeInTheDocument();
+});
+
+test.each([0, 1, 2, 3] as Question[])("after an update changes the lobby, a stale target %i is dropped and practice goes on", (target) => {
+  history(10, target);
+  const seed = findSeed((lobby, key) => !fitsPractice(target, lobby, key));
+  sessionStorage.setItem("scoutlab.practice", JSON.stringify([{ seed, target }]));
+  open(`/?seed=${seed}`);
+  finish();
+  expect(panel()).toHaveTextContent("A normal lobby");
+  expect(readAttempts().at(-1)).not.toHaveProperty("practice");
+});
+
+test("a targeted lobby is still practice after other lobbies in the same tab", () => {
+  history(10, 1);
+  open("/?practice=1");
+  playUntil(true);
+  const address = window.location.search;
+  history(10, 1); // as if it had been left before finishing
+  open("/");
+  open("/?practice=1");
+  open(address);
+  finish();
+  expect(readAttempts().at(-1)!.practice).toBe(1);
+});
+
+test("clearing drills mid-practice gives the real reason it ends", () => {
+  history(10, 1);
+  open("/?practice=1");
+  localStorage.clear();
+  finish();
+  expect(screen.getByText("Practice needs 10 normal drills, and you have fewer now, so practice is over.")).toBeInTheDocument();
+});
+
+test("a normal practice lobby says only the first try counts", () => {
+  history(10, 1);
+  open("/?practice=1");
+  playUntil(false);
+  expect(panel()).toHaveTextContent("Your first try at it counts toward your report.");
 });

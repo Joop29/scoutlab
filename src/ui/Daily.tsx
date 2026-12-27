@@ -27,7 +27,9 @@ function DailyDrill({ day, onNewDay }: { day: Day; onNewDay: () => void }) {
   const [done, setDone] = useState<Attempt | undefined>(() => findDaily(day));
 
   if (done) {
-    const panel = <DailyPanel day={day} correct={done.correct} onNewDay={onNewDay} />;
+    const panel = (
+      <DailyPanel day={day} correct={done.correct} saved={findDaily(day) !== undefined} onNewDay={onNewDay} />
+    );
     // After an update that changes lobbies, today's boards aren't the ones this player saw.
     return done.generatorVersion === GENERATOR_VERSION ? (
       <Results lobby={lobby} answers={done.answers} actions={panel} />

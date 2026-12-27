@@ -24,7 +24,7 @@ Copied text: `ScoutLab Daily, 28 December: 3 of 4`, then `Holders ✅ Copies ❌
 
 ## Rules
 
-- One try a day, saved with its date. It counts as a normal drill in the report.
+- One try a day, saved with its date. It counts as a normal drill in the report, unless that lobby was already played from a `?seed=` link. The report only counts first tries.
 - Everyone gets 15 seconds.
 - The day changes at the player's own midnight. A drill in progress finishes the day it started.
 - **(call)** If the brief was left open past midnight, Start loads the new day's brief instead of starting the old one.
@@ -34,7 +34,7 @@ Copied text: `ScoutLab Daily, 28 December: 3 of 4`, then `Holders ✅ Copies ❌
 
 ## Limits
 
-It runs on trust: reloading mid-scout, changing the clock or clearing drills allows another try. A site update can change that day's lobby, so update near midnight.
+It runs on trust: reloading mid-scout, changing the clock or clearing drills allows another try. The date is the seed, so a `?seed=` link can show any day's lobby early. If the browser blocks storage, the page says the result wasn't saved. A site update can change that day's lobby, so update near midnight.
 
 ## Approaches
 

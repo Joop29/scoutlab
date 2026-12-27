@@ -140,6 +140,8 @@ test("results still show when storage is blocked", () => {
   });
   finishToday();
   expect(heading()).toHaveTextContent("You got 3 of 4");
+  expect(screen.getByText(/couldn't save your result/)).toBeInTheDocument();
+  expect(screen.queryByText(/That was your try/)).not.toBeInTheDocument();
   spy.mockRestore();
 });
 

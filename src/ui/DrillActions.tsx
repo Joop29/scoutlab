@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { set19 } from "@/config";
 import { solve } from "@/core/solve";
+import type { WeakSpot } from "@/core/report";
 import type { Lobby } from "@/core/types";
 import type { Current } from "./practice";
 import { PracticePanel } from "./PracticePanel";
@@ -9,18 +10,18 @@ import { PracticePanel } from "./PracticePanel";
 type Props = {
   lobby: Lobby;
   practice: Current["practice"];
-  practiceOver: boolean;
+  weakSpot: WeakSpot;
   onNext: () => void;
   onNextPractice: () => void;
 };
 
 /** Where to go after a normal or practice drill. */
-export function DrillActions({ lobby, practice, practiceOver, onNext, onNextPractice }: Props) {
+export function DrillActions({ lobby, practice, weakSpot, onNext, onNextPractice }: Props) {
   const key = useMemo(() => solve(lobby, set19), [lobby]);
   return (
     <>
       <div className="actions">
-        {practice && !practiceOver ? (
+        {practice && weakSpot.kind === "found" ? (
           <>
             <button className="button" onClick={onNextPractice}>
               Next practice lobby
@@ -39,7 +40,7 @@ export function DrillActions({ lobby, practice, practiceOver, onNext, onNextPrac
         </Link>
       </div>
       {practice && (
-        <PracticePanel lobby={lobby} answerKey={key} target={practice.target} over={practiceOver} />
+        <PracticePanel lobby={lobby} answerKey={key} target={practice.target} weakSpot={weakSpot} />
       )}
     </>
   );

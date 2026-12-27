@@ -127,6 +127,12 @@ test("practice drills only count on their own line, for the question they tested
   ]);
 });
 
+test("a daily drill counts like any other", () => {
+  const r = report(many(10, () => drill([1], { daily: "2026-12-28" })));
+  expect(r.drills).toBe(10);
+  expect(r.weakSpot).toEqual({ kind: "found", questions: [1], right: 0, total: 10 });
+});
+
 test("practice misses don't feed the habits", () => {
   const miss = () => drill([1], { practice: 1 }, { copiesLeft: 7 });
   expect(report(many(6, miss)).countHabit).toBeNull();

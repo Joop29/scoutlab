@@ -95,6 +95,7 @@ test("percentages are whole numbers near half", () => {
 test("tied weak spots are both named", () => {
   open(drills(10, { correct: [true, false, true, false] }));
   expect(screen.getByRole("heading", { name: "Your weak spots: copies left and roll or not" })).toBeInTheDocument();
+  expect(screen.getByText("You got 0 of 10 right on each.")).toBeInTheDocument();
 });
 
 test("a perfect record says so", () => {

@@ -1,12 +1,16 @@
 import { set19, templates } from "@/config";
 import { TIMERS } from "@/config/drill";
-import { pickPractice, type PracticePick } from "@/core/practice";
+import { generateLobby } from "@/core/generator";
+import { fitsPractice, pickPractice, type PracticePick } from "@/core/practice";
 import { buildReport, type WeakSpot } from "@/core/report";
 import { createRng } from "@/core/rng";
+import { solve } from "@/core/solve";
 import { isQuestion, readAttempts } from "./attempts";
 import { parseSeed, randomSeed } from "./seed";
 
 const PRACTICE_KEY = "scoutlab.practice";
+/** Enough to go Back through a sitting. */
+const REMEMBERED = 50;
 export const PRACTICE_LINK = "/?practice=1";
 
 /** `practice` is null outside practice. */
@@ -31,8 +35,8 @@ export function openDrill(): Current {
   const params = new URLSearchParams(window.location.search);
   const seed = parseSeed(params.get("seed"));
   if (seed !== null) {
-    const saved = readPractice();
-    return { seed, practice: saved?.seed === seed ? { target: saved.target } : null };
+    const saved = readPractice().find((p) => p.seed === seed);
+    return { seed, practice: saved ? { target: stillTests(saved) ? saved.target : null } : null };
   }
   return params.has("practice") ? practiceDrill() : normalDrill();
 }
@@ -40,19 +44,29 @@ export function openDrill(): Current {
 /** Keeps practice out of the address, so a shared link is always a plain lobby. */
 export function rememberDrill({ seed, practice }: Current): void {
   window.history.replaceState(null, "", `?seed=${seed}`);
+  if (!practice) return;
+  const others = readPractice().filter((p) => p.seed !== seed);
   try {
-    if (practice) sessionStorage.setItem(PRACTICE_KEY, JSON.stringify({ seed, target: practice.target }));
-    else sessionStorage.removeItem(PRACTICE_KEY);
+    const picks = [{ seed, target: practice.target }, ...others].slice(0, REMEMBERED);
+    sessionStorage.setItem(PRACTICE_KEY, JSON.stringify(picks));
   } catch {
     // Storage is blocked. Practice still works until the page reloads.
   }
 }
 
-function readPractice(): PracticePick | null {
+/** A site update can turn a seed into another lobby, which may not test the question any more. */
+function stillTests({ seed, target }: PracticePick): boolean {
+  if (target === null) return false;
+  const lobby = generateLobby(seed, set19, templates);
+  return fitsPractice(target, lobby, solve(lobby, set19));
+}
+
+/** This tab's practice lobbies, newest first. */
+function readPractice(): PracticePick[] {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(PRACTICE_KEY) ?? "null");
-    return saved && (saved.target === null || isQuestion(saved.target)) ? saved : null;
+    const saved: unknown = JSON.parse(sessionStorage.getItem(PRACTICE_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((p) => p && (p.target === null || isQuestion(p.target))) : [];
   } catch {
-    return null;
+    return [];
   }
 }

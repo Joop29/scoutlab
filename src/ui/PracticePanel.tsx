@@ -1,22 +1,26 @@
 import { benchOnlyHolders, findDecoy } from "@/core/practice";
 import { heldCopies } from "@/core/pool";
+import type { WeakSpot } from "@/core/report";
 import type { AnswerKey, Lobby, Question } from "@/core/types";
 import { QUESTION_NAMES, championOf, copiesText, listText, percent } from "./names";
 
-type Props = { lobby: Lobby; answerKey: AnswerKey; target: Question | null; over: boolean };
+type Props = { lobby: Lobby; answerKey: AnswerKey; target: Question | null; weakSpot: WeakSpot };
 
 /** Says what a practice lobby was testing. Shown only after the answers are in. */
-export function PracticePanel({ lobby, answerKey, target, over }: Props) {
+export function PracticePanel({ lobby, answerKey, target, weakSpot }: Props) {
   const title = target === null ? "A normal lobby" : `Practice: ${QUESTION_NAMES[target].toLowerCase()}`;
   return (
     <section className="weak-spot" aria-labelledby="practice-title">
       <h2 id="practice-title">{title}</h2>
       <p>
         {target === null
-          ? "Practice mixes these in so you can't guess what's coming. It counts toward your report."
+          ? "Practice mixes these in so you can't guess what's coming. Your first try at it counts toward your report."
           : whatItTested(target, lobby, answerKey)}
       </p>
-      {over && <p>You have no weak spot right now, so practice is over.</p>}
+      {weakSpot.kind === "none" && <p>You have no weak spot right now, so practice is over.</p>}
+      {weakSpot.kind === "waiting" && (
+        <p>Practice needs 10 normal drills, and you have fewer now, so practice is over.</p>
+      )}
     </section>
   );
 }

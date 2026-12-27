@@ -79,8 +79,8 @@ type DrillResultsProps = Omit<DrillProps, "current"> & {
 
 function DrillResults({ lobby, answers, practice, onNext, onNextPractice }: DrillResultsProps) {
   // This drill is already saved, so it can be the one that ends practice.
-  const [practiceOver] = useState(() => practice !== null && currentWeakSpot().kind !== "found");
-  const practicing = practice !== null && !practiceOver;
+  const [weakSpot] = useState(currentWeakSpot);
+  const practicing = practice !== null && weakSpot.kind === "found";
   return (
     <Results
       lobby={lobby}
@@ -89,7 +89,7 @@ function DrillResults({ lobby, answers, practice, onNext, onNextPractice }: Dril
         <DrillActions
           lobby={lobby}
           practice={practice}
-          practiceOver={practiceOver}
+          weakSpot={weakSpot}
           onNext={onNext}
           onNextPractice={onNextPractice}
         />

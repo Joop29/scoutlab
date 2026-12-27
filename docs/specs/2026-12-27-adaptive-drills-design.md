@@ -25,7 +25,7 @@ Give a player more of the situations they get wrong. The scouting report already
 
 ## Rules
 
-- Half the lobbies are normal, decided by a coin flip each time.
+- Half the lobbies are normal, decided by a coin flip each time. A normal one gets the same gold and copies held as a targeted one would have. Otherwise gold alone told them apart 74% of the time for copies left. The cost is that practice for copies left rarely has low gold.
 - For a targeted lobby, find a roll and a pass that fit and have the same gold and copies held, then flip a coin between them. Otherwise "copies left" lobbies would mean pass 93% of the time. Matching the call but not the gold still let gold predict it 62% of the time.
 - Look through up to 500 random seeds. If no such pair turns up, serve a normal lobby.
 - The generator doesn't change. A practice lobby is an ordinary seed, so its link works for anyone.
@@ -33,7 +33,7 @@ Give a player more of the situations they get wrong. The scouting report already
 - The weak spot uses the last 20 normal drills. The table uses all normal drills.
 - Practice follows the weak spot after every drill. A tie picks one at random.
 - **(call)** If the weak spot goes away, the results say practice is over and the next lobby is a normal one.
-- **(call)** Reloading keeps practice going and remembers whether the lobby was targeted. This lives in the tab's session storage, so a shared link never carries it.
+- **(call)** Reloading keeps practice going and remembers whether each recent lobby was targeted. A target is dropped if a site update means the lobby no longer fits it. This lives in the tab's session storage, so a shared link never carries it.
 
 ## Approaches
 

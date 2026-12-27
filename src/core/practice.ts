@@ -18,25 +18,44 @@ export function pickPractice(
   templates: Template[],
   rng: Rng,
 ): PracticePick {
-  const seed = () => rng.int(0, MAX_SEED);
-  const targeted = rng.pick([true, false]);
-  if (!targeted) return { seed: seed(), target: null };
-
   const target = rng.pick(weakest);
-  // Hard lobbies lean toward one call, and gold can hint at which. So find a roll and a pass that
-  // look the same in the brief, then flip a coin between them.
+  const pick = findTargeted(target, cfg, templates, rng);
+  // Hard lobbies come with more gold on average. A normal one gets the gold and copies held of a
+  // targeted one, so the brief can't show which kind it is.
+  const targeted = rng.pick([true, false]);
+  if (pick && targeted) return { seed: pick.seed, target };
+  return { seed: findNormal(pick?.lobby, cfg, templates, rng), target: null };
+}
+
+/**
+ * Hard lobbies lean toward one call, and gold can hint at which. So this finds a roll and a pass
+ * that look the same in the brief, then flips a coin between them.
+ */
+function findTargeted(target: Question, cfg: SetConfig, templates: Template[], rng: Rng) {
   const found: { seed: number; lobby: Lobby; play: Play }[] = [];
   for (let i = 0; i < MAX_TRIES; i++) {
-    const candidate = seed();
-    const lobby = generateLobby(candidate, cfg, templates);
+    const seed = randomSeed(rng);
+    const lobby = generateLobby(seed, cfg, templates);
     const key = solve(lobby, cfg);
     if (!fitsPractice(target, lobby, key)) continue;
+    const current = { seed, lobby, play: key.play };
     const twin = found.find((f) => f.play !== key.play && sameBrief(f.lobby, lobby));
-    if (twin) return { seed: rng.pick([candidate, twin.seed]), target };
-    found.push({ seed: candidate, lobby, play: key.play });
+    if (twin) return rng.pick([current, twin]);
+    found.push(current);
   }
-  return { seed: seed(), target: null };
+  return null;
 }
+
+/** Any lobby, with the same brief as `like` when one turns up. */
+function findNormal(like: Lobby | undefined, cfg: SetConfig, templates: Template[], rng: Rng): number {
+  for (let i = 0; like && i < MAX_TRIES; i++) {
+    const seed = randomSeed(rng);
+    if (sameBrief(like, generateLobby(seed, cfg, templates))) return seed;
+  }
+  return randomSeed(rng);
+}
+
+const randomSeed = (rng: Rng) => rng.int(0, MAX_SEED);
 
 function sameBrief(a: Lobby, b: Lobby): boolean {
   return a.copiesNeeded === b.copiesNeeded && a.gold === b.gold;

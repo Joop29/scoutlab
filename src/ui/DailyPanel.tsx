@@ -5,14 +5,15 @@ import { type Day, dayName, untilNextDay } from "./day";
 const SHORT_NAMES = ["Holders", "Copies", "Carry", "Roll"];
 const TICK_MS = 10_000;
 
-type Props = { day: Day; correct: boolean[]; onNewDay: () => void };
+type Props = { day: Day; correct: boolean[]; saved: boolean; onNewDay: () => void };
 
-export function DailyPanel({ day, correct, onNewDay }: Props) {
+export function DailyPanel({ day, correct, saved, onNewDay }: Props) {
   const wait = useNextDay(day);
   return (
     <section className="weak-spot" aria-labelledby="daily-title">
       <h2 id="daily-title">Daily Lobby, {dayName(day)}</h2>
-      <p>{wait === null ? "A new lobby is ready." : `That was your try for today. Next lobby in ${wait}.`}</p>
+      {!saved && <p>Your browser couldn&apos;t save your result. It will be gone when you leave this page.</p>}
+      <p>{wait === null ? "A new lobby is ready." : `${saved ? "That was your try for today. " : ""}Next lobby in ${wait}.`}</p>
       <div className="actions">
         {wait === null && (
           <button className="button" onClick={onNewDay}>

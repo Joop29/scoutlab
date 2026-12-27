@@ -102,6 +102,18 @@ describe("picked lobbies", () => {
     expect(right.length / scored.length).toBeLessThan(0.55);
   });
 
+  test.each([HOLDERS, COPIES, CARRY, ROLL] as Question[])("question %i: the brief doesn't show whether it's targeted", (question) => {
+    const picks = pickMany(question, 3000);
+    const brief = ({ lobby }: (typeof picks)[number]) => `${lobby.gold}/${lobby.copiesNeeded}`;
+    const lean = new Map<string, number>();
+    for (const p of picks.slice(0, 1500)) {
+      lean.set(brief(p), (lean.get(brief(p)) ?? 0) + (p.target === null ? -1 : 1));
+    }
+    const scored = picks.slice(1500);
+    const right = scored.filter((p) => (lean.get(brief(p)) ?? 0) >= 0 === (p.target !== null));
+    expect(right.length / scored.length).toBeLessThan(0.55);
+  });
+
   test("a tie practises every tied question", () => {
     const rng = fewSeeds(3);
     const targets = Array.from({ length: 60 }, () => pickPractice([CARRY, ROLL], set19, templates, rng).target);
