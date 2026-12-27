@@ -35,12 +35,15 @@ type Context = {
 
 export function generateLobby(seed: number, cfg: SetConfig, templates: Template[]): Lobby {
   const rng = createRng(seed);
-  // Fixed for every attempt. Redrawing them would tilt the drill toward whichever mix is easiest.
+  // Fixed for every attempt. Redrawing any of these would let it lean toward the goal, and the
+  // brief would then give the answer away.
   const held = rng.pick([1, 2] as const);
+  const [minGold, maxGold] = GOLD_RANGE[held];
+  const gold = rng.int(minGold, maxGold);
   const goal = rng.pick(["roll", "other"] as const);
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const lobby = tryLobby(seed, rng, cfg, templates, held);
+    const lobby = tryLobby(seed, rng, cfg, templates, held, gold);
     if (lobby && meetsGoal(lobby, cfg, goal)) return lobby;
   }
   throw new Error(`No valid lobby for seed ${seed} after ${MAX_ATTEMPTS} attempts`);
@@ -57,11 +60,11 @@ function tryLobby(
   cfg: SetConfig,
   templates: Template[],
   held: 1 | 2,
+  gold: number,
 ): Lobby | null {
   const pool = new Pool(cfg);
   const base = cfg.champions.filter((c) => !c.needsUnlock);
   const target = rng.pick(base.filter((c) => c.cost === TARGET_COST));
-  const gold = rng.int(...GOLD_RANGE);
   const champions = new Map(cfg.champions.map((c) => [c.id, c]));
   const ctx: Context = { rng, pool, champions, base, templates, target };
 

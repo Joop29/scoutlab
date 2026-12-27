@@ -3,9 +3,13 @@ export const ROLL_THRESHOLD = 0.5;
 /** Lobbies this close to the threshold are never served. */
 export const DEAD_ZONE = 0.05;
 export const COPIES_FOR_TWO_STAR = 3;
-export const GOLD_RANGE = [20, 60] as const;
+/**
+ * Lowest and highest gold, by copies you hold. Each amount can be a roll or a pass depending on
+ * what opponents hold, so gold alone never answers the question.
+ */
+export const GOLD_RANGE = { 1: [36, 60], 2: [18, 40] } as const;
 /** Raise this when code, config or templates change what a seed produces. */
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 export const CARRY_ITEMS = [
   "Infinity Edge",
   "Last Whisper",

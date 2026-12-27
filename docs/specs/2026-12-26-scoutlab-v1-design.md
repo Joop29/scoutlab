@@ -90,9 +90,9 @@ Level 8 shop odds: 15 / 20 / 32 / 30 / 3 percent. The champion table, templates,
 
 ## Generator
 
-1. Seed the random generator. Draw held copies (1 or 2) and the goal (roll or pass), 50/50 each. These two stay fixed through retries.
+1. Seed the random generator. Draw held copies (1 or 2), gold, and the goal (roll or pass, 50/50). These stay fixed through retries, so the brief never hints at the answer. Gold is 36–60 when you hold 1 and 18–40 when you hold 2. Every amount in those ranges can go either way.
 2. Fill the pool with champions that need no unlock.
-3. Pick the target from the 4-costs and gold from 20 to 60. Take your copies.
+3. Pick the target from the 4-costs. Take your copies.
 4. Pick 0–3 rivals. Each gets 1 to 4 copies on board, bench or both.
 5. Fill all eight boards from templates, eight units each, taking every unit from the pool. If a unit is short, already on that board, or is the target on a non-rival's board, swap in one of the same line and a cost within 1. Add 2–5 random one-star bench units, never the target.
 6. Place units. Each opponent has **exactly one** three-item unit, its carry, in columns 0–1 or 5–6. Back-line carries go in row 3. **(call)** Melee carries go in row 1, because a melee carry in the back corner isn't realistic.
@@ -124,6 +124,7 @@ src/ui/      brief, scout, quiz, results
 - Same seed gives an identical lobby.
 - No two units share a hex; every opponent has exactly one three-item unit, never in columns 2–4.
 - Roll answers make up 45–55% of 10,000 seeds.
+- Guessing from gold and copies held alone scores under 55%.
 - Odds match a 100,000-run simulation to within 1 point.
 - Fewer copies left never raises the odds; fewer than needed gives 0.
 

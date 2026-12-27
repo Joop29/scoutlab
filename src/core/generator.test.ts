@@ -104,6 +104,20 @@ test("roll and pass are balanced, whatever you hold", () => {
   }
 });
 
+test("the brief doesn't give away the roll question", () => {
+  // Learn the usual answer for each gold and copies held on half the lobbies. Score it on the rest.
+  const brief = (lobby: Lobby) => `${lobby.gold} gold, need ${lobby.copiesNeeded}`;
+  const lean = new Map<string, number>();
+  for (const { lobby, key } of lobbies.slice(0, SEEDS / 2)) {
+    lean.set(brief(lobby), (lean.get(brief(lobby)) ?? 0) + (key.play === "roll" ? 1 : -1));
+  }
+  const guessedRight = share(
+    ({ lobby, key }) => (lean.get(brief(lobby)) ?? 0) >= 0 === (key.play === "roll"),
+    lobbies.slice(SEEDS / 2),
+  );
+  expect(guessedRight).toBeLessThan(0.55);
+});
+
 test("no coin-flip lobbies", () => {
   expect(lobbies.filter(({ key }) => Math.abs(key.hitChance - 0.5) < 0.05)).toEqual([]);
 });
@@ -133,7 +147,7 @@ test("nobody holds three one-stars of a champion, because TFT would combine them
 
 // Fails when a seed starts to produce something else. If you meant that, raise GENERATOR_VERSION
 // in src/config/drill.ts and add the new version's fingerprint here.
-const FINGERPRINTS: Record<number, string> = { 2: "860d33ffb6f064ef" };
+const FINGERPRINTS: Record<number, string> = { 3: "80462a1936156822" };
 
 test("seeds only change when the generator version does", () => {
   const sample = lobbies.slice(0, 200).map(({ lobby }) => lobby);
