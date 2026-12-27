@@ -10,23 +10,30 @@ import { Brief } from "./Brief";
 import { Quiz } from "./Quiz";
 import { Results } from "./Results";
 import { Scout } from "./Scout";
-import { parseSeed, randomSeed } from "./seed";
+import { type Current, normalDrill, openDrill, practiceDrill, rememberDrill } from "./practice";
 import { useDrill } from "./useDrill";
 
 export function App() {
-  const [seed, setSeed] = useState(
-    () => parseSeed(new URLSearchParams(window.location.search).get("seed")) ?? randomSeed(),
-  );
+  const [current, setCurrent] = useState(openDrill);
 
   // Reloading the page, or sending the link, gives the same lobby.
   useEffect(() => {
-    window.history.replaceState(null, "", `?seed=${seed}`);
-  }, [seed]);
+    rememberDrill(current);
+  }, [current]);
 
-  return <Drill key={seed} seed={seed} onNext={() => setSeed(randomSeed())} />;
+  return (
+    <Drill
+      key={current.seed}
+      current={current}
+      onNext={() => setCurrent(normalDrill())}
+      onNextPractice={() => setCurrent(practiceDrill())}
+    />
+  );
 }
 
-function Drill({ seed, onNext }: { seed: number; onNext: () => void }) {
+type DrillProps = { current: Current; onNext: () => void; onNextPractice: () => void };
+
+function Drill({ current: { seed, practice }, onNext, onNextPractice }: DrillProps) {
   const { lobby, state, dispatch } = useDrill(seed);
 
   switch (state.phase) {
@@ -46,6 +53,7 @@ function Drill({ seed, onNext }: { seed: number; onNext: () => void }) {
           answers,
           correct: grade(answers, key),
           key,
+          ...(practice && practice.target !== null && { practice: practice.target }),
           finishedAt: new Date().toISOString(),
         });
         dispatch({ type: "submit", answers });
@@ -53,6 +61,14 @@ function Drill({ seed, onNext }: { seed: number; onNext: () => void }) {
       return <Quiz lobby={lobby} onSubmit={submit} />;
     }
     case "results":
-      return <Results lobby={lobby} answers={state.answers} onNext={onNext} />;
+      return (
+        <Results
+          lobby={lobby}
+          answers={state.answers}
+          practice={practice}
+          onNext={onNext}
+          onNextPractice={onNextPractice}
+        />
+      );
   }
 }

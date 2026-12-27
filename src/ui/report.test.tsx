@@ -157,3 +157,24 @@ test("a finished drill saves its answer key and links to the report", () => {
   expect(readAttempts()[0].key).toEqual(key);
   expect(screen.getByRole("link", { name: "See your report" })).toHaveAttribute("href", "/report");
 });
+
+test("the weak spot offers practice", () => {
+  open(drills(10));
+  expect(screen.getByRole("link", { name: "Practice this" })).toHaveAttribute("href", "/?practice=1");
+});
+
+test("no practice is offered before there is a weak spot", () => {
+  open(drills(9));
+  expect(screen.queryByRole("link", { name: /Practice/ })).not.toBeInTheDocument();
+});
+
+test("past 20 drills, the weak spot says it covers the last 20", () => {
+  open(drills(25));
+  expect(screen.getByText("You got 0 of your last 20 right.")).toBeInTheDocument();
+});
+
+test("practice scores get their own line", () => {
+  open([...drills(10), drill(40, { practice: 1 }), drill(41, { practice: 1, correct: [true, true, true, true] })]);
+  expect(screen.getByText("Copies left: 1 of 2")).toBeInTheDocument();
+  expect(cells(/^Copies left/)[3]).toBe("0 of 10 (0%)");
+});

@@ -1,4 +1,4 @@
-import type { AnswerKey, Answers, Attempt } from "@/core/types";
+import type { AnswerKey, Answers, Attempt, Question } from "@/core/types";
 
 export const ATTEMPTS_KEY = "scoutlab.attempts";
 
@@ -6,6 +6,7 @@ type Fields = Record<string, unknown>;
 
 const isObject = (x: unknown): x is Fields => typeof x === "object" && x !== null;
 const isWhole = (x: unknown): x is number => Number.isInteger(x);
+export const isQuestion = (x: unknown): x is Question => x === 0 || x === 1 || x === 2 || x === 3;
 
 function isAnswers(x: unknown): x is Answers {
   return (
@@ -34,13 +35,16 @@ function parseAttempt(x: unknown): Attempt | null {
     !Array.isArray(x.correct) ||
     x.correct.length !== 4 ||
     !x.correct.every((c) => typeof c === "boolean") ||
-    typeof x.finishedAt !== "string"
+    typeof x.finishedAt !== "string" ||
+    !(x.practice === undefined || isQuestion(x.practice))
   ) {
     return null;
   }
   const { seed, generatorVersion, seconds, answers, correct, finishedAt } = x;
   const attempt: Attempt = { seed, generatorVersion, seconds, answers, correct, finishedAt };
-  return isKey(x.key) ? { ...attempt, key: x.key } : attempt;
+  if (isKey(x.key)) attempt.key = x.key;
+  if (x.practice !== undefined) attempt.practice = x.practice;
+  return attempt;
 }
 
 /** Saved drills, oldest first. Empty when storage is blocked or holds nothing usable. */

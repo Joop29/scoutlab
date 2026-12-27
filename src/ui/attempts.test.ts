@@ -45,6 +45,7 @@ test.each([
   ["a timer below zero", { ...attempt, seconds: -5 }],
   ["an unknown call", { ...attempt, answers: { ...attempt.answers, play: "fold" } }],
   ["bad holders", { ...attempt, answers: { ...attempt.answers, contesters: ["1"] } }],
+  ["an unknown practice question", { ...attempt, practice: 7 }],
   ["a bad seed", { ...attempt, seed: null }],
 ])("a damaged entry (%s) is skipped and the rest are kept", (_, bad) => {
   store([bad, attempt]);
@@ -56,6 +57,11 @@ test("a damaged answer key is dropped but the drill is kept", () => {
   const [read] = readAttempts();
   expect(read.key).toBeUndefined();
   expect(read.correct).toEqual(attempt.correct);
+});
+
+test("the practice question is kept", () => {
+  saveAttempt({ ...attempt, practice: 2 });
+  expect(readAttempts()[0].practice).toBe(2);
 });
 
 test("clearing removes every drill", () => {

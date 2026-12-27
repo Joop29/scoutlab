@@ -2,7 +2,7 @@
 
 A practice site for Teamfight Tactics scouting. You get a board, a target unit and a timer. You look through seven opponents' boards, answer four questions from memory, then see what a wrong copy count does to your odds.
 
-Your report, at `/report`, shows which question you miss most. It uses drills saved in your browser.
+Your report, at `/report`, shows which question you miss most. It uses drills saved in your browser. After 10 drills, **Practice this** picks lobbies that test that question.
 
 Everything runs in the browser. There is no server, account or live-game data. Boards are simulated.
 

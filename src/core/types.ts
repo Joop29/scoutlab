@@ -59,6 +59,9 @@ export type MissCost = {
   flipsDecision: boolean;
 };
 
+/** Index of a question, in quiz order. */
+export type Question = 0 | 1 | 2 | 3;
+
 export type Attempt = {
   seed: number;
   generatorVersion: number;
@@ -68,5 +71,7 @@ export type Attempt = {
   correct: boolean[];
   /** Missing on drills saved before the scouting report existed. */
   key?: AnswerKey;
+  /** The question this lobby was picked to test. Missing on normal drills. */
+  practice?: Question;
   finishedAt: string;
 };

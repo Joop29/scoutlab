@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TIMERS } from "@/config/drill";
 import {
   buildReport,
+  RECENT_DRILLS,
   type CountHabit,
   type HolderHabit,
   type Report as ReportData,
@@ -12,16 +13,26 @@ import {
   type WeakSpot,
 } from "@/core/report";
 import { clearAttempts, readAttempts } from "./attempts";
-import { copiesText } from "./names";
+import { QUESTION_NAMES, copiesText, listText } from "./names";
 import { PhaseHeading } from "./PhaseHeading";
+import { PRACTICE_LINK } from "./practice";
 
-const QUESTIONS = ["Who holds your unit", "Copies left", "Carry side", "Roll or not"];
 const DRILLS_FOR_PERCENT = 10;
 
 const drillsText = (n: number) => `${n} ${n === 1 ? "drill" : "drills"}`;
 
 export function Report() {
   const [saved, setSaved] = useState(readAttempts);
+  const reread = () => setSaved(readAttempts());
+
+  // Going Back can bring this page back as it was, without the drills finished since.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setSaved(readAttempts());
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   if (saved.length === 0) {
     return (
@@ -37,7 +48,6 @@ export function Report() {
   }
 
   const report = buildReport(saved, TIMERS);
-  const reread = () => setSaved(readAttempts());
   const clear = () => {
     clearAttempts();
     reread();
@@ -46,9 +56,10 @@ export function Report() {
   return (
     <main className="page report" key="report">
       <PhaseHeading>Your report</PhaseHeading>
-      <WeakSpotPanel weakSpot={report.weakSpot} all={report.all} />
+      <WeakSpotPanel weakSpot={report.weakSpot} />
       <Habits count={report.countHabit} holders={report.holderHabit} />
       <Accuracy report={report} />
+      <PracticeScores practice={report.practice} />
       <div className="actions">
         <Link href="/" className="button">
           Play a drill
@@ -59,7 +70,7 @@ export function Report() {
   );
 }
 
-function WeakSpotPanel({ weakSpot, all }: { weakSpot: WeakSpot; all: Tally[] }) {
+function WeakSpotPanel({ weakSpot }: { weakSpot: WeakSpot }) {
   switch (weakSpot.kind) {
     case "waiting":
       return (
@@ -72,28 +83,31 @@ function WeakSpotPanel({ weakSpot, all }: { weakSpot: WeakSpot; all: Tally[] }) 
       return (
         <section className="weak-spot">
           <h2>No weak spot yet</h2>
-          <p>You got every question right.</p>
+          <p>You got every question right in your recent drills.</p>
         </section>
       );
     case "found": {
-      const names = weakSpot.questions.map((q) => QUESTIONS[q].toLowerCase());
-      const { right, total } = all[weakSpot.questions[0]];
+      const names = weakSpot.questions.map((q) => QUESTION_NAMES[q].toLowerCase());
+      const { right, total } = weakSpot;
       return (
         <section className="weak-spot">
           <h2>
             Your weak {names.length === 1 ? "spot" : "spots"}: {listText(names)}
           </h2>
           <p>
-            You got {right} of {total} right{names.length > 1 && " on each"}.
+            You got {right} of {total === RECENT_DRILLS && "your last "}
+            {total} right{names.length > 1 && " on each"}.
+          </p>
+          <p>
+            {/* A full page load, so the drill page reads the address after it changes. */}
+            <a href={PRACTICE_LINK} className="button">
+              Practice {names.length === 1 ? "this" : "these"}
+            </a>
           </p>
         </section>
       );
     }
   }
-}
-
-function listText(items: string[]): string {
-  return items.length === 1 ? items[0] : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 function Habits({ count, holders }: { count: CountHabit | null; holders: HolderHabit | null }) {
@@ -136,7 +150,7 @@ function Accuracy({ report }: { report: ReportData }) {
             </tr>
           </thead>
           <tbody>
-            {QUESTIONS.map((question, q) => (
+            {QUESTION_NAMES.map((question, q) => (
               <tr key={question}>
                 <th scope="row">{question}</th>
                 {report.columns.map(({ seconds, tallies }) => (
@@ -152,6 +166,23 @@ function Accuracy({ report }: { report: ReportData }) {
         {drillsText(report.drills)} counted. Only your first try at each lobby counts. Drills are saved in
         this browser only.
       </p>
+    </section>
+  );
+}
+
+function PracticeScores({ practice }: { practice: ReportData["practice"] }) {
+  if (practice.length === 0) return null;
+  return (
+    <section className="weak-spot">
+      <h2>Practice lobbies</h2>
+      <ul className="notes">
+        {practice.map((score) => (
+          <li key={score.question}>
+            {QUESTION_NAMES[score.question]}: {tallyText(score)}
+          </li>
+        ))}
+      </ul>
+      <p className="hint">These were picked to be harder, so they aren&apos;t in the table above.</p>
     </section>
   );
 }

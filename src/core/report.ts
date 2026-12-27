@@ -1,18 +1,20 @@
-import type { AnswerKey, Attempt } from "./types";
+import type { AnswerKey, Attempt, Question } from "./types";
 
 const DRILLS_FOR_WEAK_SPOT = 10;
+/** The weak spot looks at this many recent drills, so it moves as the player improves. */
+export const RECENT_DRILLS = 20;
 const MISSES_FOR_HABIT = 5;
-const QUESTIONS = [0, 1, 2, 3];
+const QUESTIONS: Question[] = [0, 1, 2, 3];
 const HOLDERS = 0;
 const COPIES = 1;
 
 export type Tally = { right: number; total: number };
 
-/** `questions` holds indexes in quiz order. */
+/** `right` and `total` are for each weakest question, over recent drills. */
 export type WeakSpot =
   | { kind: "waiting"; drillsNeeded: number }
   | { kind: "none" }
-  | { kind: "found"; questions: number[] };
+  | { kind: "found"; questions: Question[]; right: number; total: number };
 
 export type CountHabit =
   | { lean: "even"; misses: number }
@@ -22,11 +24,14 @@ export type CountHabit =
 /** One wrong answer can both miss a holder and name a player who isn't one. */
 export type HolderHabit = { missed: number; wronglyNamed: number; misses: number };
 
+/** Everything but `practice` covers normal drills only. */
 export type Report = {
   drills: number;
   columns: { seconds: number; tallies: Tally[] }[];
   all: Tally[];
   weakSpot: WeakSpot;
+  /** Scores on lobbies picked to test a question. Only questions with practice. */
+  practice: (Tally & { question: Question })[];
   countHabit: CountHabit | null;
   holderHabit: HolderHabit | null;
 };
@@ -34,14 +39,15 @@ export type Report = {
 type KeyedAttempt = Attempt & { key: AnswerKey };
 
 export function buildReport(saved: Attempt[], timers: readonly number[]): Report {
-  const attempts = firstTries(saved);
+  const tries = firstTries(saved);
+  const attempts = tries.filter((a) => a.practice === undefined);
   const seconds = [...new Set([...timers, ...attempts.map((a) => a.seconds)])].sort((a, b) => b - a);
-  const all = tally(attempts);
   return {
     drills: attempts.length,
     columns: seconds.map((s) => ({ seconds: s, tallies: tally(attempts.filter((a) => a.seconds === s)) })),
-    all,
-    weakSpot: findWeakSpot(all, attempts.length),
+    all: tally(attempts),
+    weakSpot: findWeakSpot(attempts.slice(-RECENT_DRILLS)),
+    practice: tallyPractice(tries),
     countHabit: findCountHabit(missesOf(COPIES, attempts)),
     holderHabit: findHolderHabit(missesOf(HOLDERS, attempts)),
   };
@@ -64,13 +70,27 @@ function tally(attempts: Attempt[]): Tally[] {
   }));
 }
 
-function findWeakSpot(all: Tally[], drills: number): WeakSpot {
+function tallyPractice(tries: Attempt[]): Report["practice"] {
+  return QUESTIONS.map((question) => {
+    const tested = tries.filter((a) => a.practice === question);
+    return { question, right: tested.filter((a) => a.correct[question]).length, total: tested.length };
+  }).filter((t) => t.total > 0);
+}
+
+function findWeakSpot(recent: Attempt[]): WeakSpot {
+  const drills = recent.length;
   if (drills < DRILLS_FOR_WEAK_SPOT) {
     return { kind: "waiting", drillsNeeded: DRILLS_FOR_WEAK_SPOT - drills };
   }
+  const all = tally(recent);
   const fewest = Math.min(...all.map((t) => t.right));
   if (fewest === drills) return { kind: "none" };
-  return { kind: "found", questions: QUESTIONS.filter((q) => all[q].right === fewest) };
+  return {
+    kind: "found",
+    questions: QUESTIONS.filter((q) => all[q].right === fewest),
+    right: fewest,
+    total: drills,
+  };
 }
 
 function missesOf(question: number, attempts: Attempt[]): KeyedAttempt[] {

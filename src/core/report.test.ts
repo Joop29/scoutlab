@@ -47,12 +47,12 @@ test("a retired timer gets its own column, so columns add up", () => {
 
 test("the weak spot waits for 10 drills", () => {
   expect(report(many(9, () => drill([1]))).weakSpot).toEqual({ kind: "waiting", drillsNeeded: 1 });
-  expect(report(many(10, () => drill([1]))).weakSpot).toEqual({ kind: "found", questions: [1] });
+  expect(report(many(10, () => drill([1]))).weakSpot).toEqual({ kind: "found", questions: [1], right: 0, total: 10 });
   expect(report([]).weakSpot).toEqual({ kind: "waiting", drillsNeeded: 10 });
 });
 
 test("tied weak spots are all named, and a perfect record has none", () => {
-  expect(report(many(10, () => drill([1, 3]))).weakSpot).toEqual({ kind: "found", questions: [1, 3] });
+  expect(report(many(10, () => drill([1, 3]))).weakSpot).toEqual({ kind: "found", questions: [1, 3], right: 0, total: 10 });
   expect(report(many(10, () => drill([]))).weakSpot).toEqual({ kind: "none" });
 });
 
@@ -99,4 +99,41 @@ test("the holder habit separates missed holders from wrong names", () => {
   const r = report([named([1]), named([4]), named([]), named([1, 4, 6]), named([1, 6])]);
   // [1, 6] both misses player 4 and wrongly names player 6.
   expect(r.holderHabit).toEqual({ missed: 4, wronglyNamed: 2, misses: 5 });
+});
+
+test("the weak spot uses the last 20 drills, and the table uses all of them", () => {
+  const r = report([...many(30, () => drill([1])), ...many(15, () => drill([])), ...many(5, () => drill([3]))]);
+  expect(r.weakSpot).toEqual({ kind: "found", questions: [3], right: 15, total: 20 });
+  expect(r.all[1]).toEqual({ right: 20, total: 50 });
+});
+
+test("a recent clean run has no weak spot, whatever came before", () => {
+  expect(report([...many(10, () => drill([1])), ...many(20, () => drill([]))]).weakSpot).toEqual({ kind: "none" });
+});
+
+test("practice drills only count on their own line, for the question they tested", () => {
+  const practice = [
+    drill([1], { practice: 1 }),
+    drill([0], { practice: 1 }),
+    drill([2], { practice: 2 }),
+  ];
+  const r = report([...many(9, () => drill([3])), ...practice]);
+  expect(r.drills).toBe(9);
+  expect(r.all[1]).toEqual({ right: 9, total: 9 });
+  expect(r.weakSpot).toEqual({ kind: "waiting", drillsNeeded: 1 });
+  expect(r.practice).toEqual([
+    { question: 1, right: 1, total: 2 },
+    { question: 2, right: 0, total: 1 },
+  ]);
+});
+
+test("practice misses don't feed the habits", () => {
+  const miss = () => drill([1], { practice: 1 }, { copiesLeft: 7 });
+  expect(report(many(6, miss)).countHabit).toBeNull();
+});
+
+test("replaying a practice lobby later doesn't count", () => {
+  const r = report([drill([1], { seed: 77, practice: 1 }), drill([], { seed: 77 })]);
+  expect(r.drills).toBe(0);
+  expect(r.practice).toEqual([{ question: 1, right: 0, total: 1 }]);
 });

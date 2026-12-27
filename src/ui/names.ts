@@ -8,6 +8,13 @@ export function championOf(id: string): Champion {
   return byId.get(id)!;
 }
 
+/** In quiz order. */
+export const QUESTION_NAMES = ["Who holds your unit", "Copies left", "Carry side", "Roll or not"];
+
+export function listText(items: string[]): string {
+  return items.length === 1 ? items[0] : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
 export const copiesText = (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`;
 
 /** Whole percent, unless rounding would lift a chance onto the roll line it doesn't reach. */
