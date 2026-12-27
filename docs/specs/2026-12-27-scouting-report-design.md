@@ -12,7 +12,7 @@ Show a player which scouting question they get wrong, and how, so they know what
 
 `/report`, titled "Your report", linked from the header and the results screen.
 
-1. **Weak spot.** The question with the fewest right answers. Ties name every tied question. Needs 10 drills. Before that, say how many more are needed. With no wrong answers, say there is no weak spot.
+1. **Weak spot.** The question with the fewest right answers in the last 20 normal drills (see the [adaptive drills design](2026-12-27-adaptive-drills-design.md)). Ties name every tied question. Needs 10 drills. Before that, say how many more are needed. With no wrong answers, say there is no weak spot.
 2. **Habits.** Needs 5 misses on that question, from drills that saved the right answers.
    - Copies left: whether misses are usually too many or too few, and by how much on average in that direction. An even split gives no size.
    - Holders: how many wrong answers missed a player who has the unit, and how many named one who doesn't. Both numbers always show, because one answer can do both.
