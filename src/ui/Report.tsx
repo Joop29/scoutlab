@@ -98,12 +98,12 @@ function WeakSpotPanel({ weakSpot }: { weakSpot: WeakSpot }) {
             You got {right} of {total === RECENT_DRILLS && "your last "}
             {total} right{names.length > 1 && " on each"}.
           </p>
-          <p>
+          <div className="actions">
             {/* A full page load, so the drill page reads the address after it changes. */}
             <a href={PRACTICE_LINK} className="button">
               Practice {names.length === 1 ? "this" : "these"}
             </a>
-          </p>
+          </div>
         </section>
       );
     }

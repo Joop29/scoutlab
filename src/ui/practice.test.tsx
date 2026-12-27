@@ -6,7 +6,8 @@ import { solve } from "@/core/solve";
 import type { Attempt, Question } from "@/core/types";
 import { App } from "./App";
 import { ATTEMPTS_KEY, readAttempts } from "./attempts";
-import { click, fillQuiz, startScout } from "./testUtils";
+import { championOf } from "./names";
+import { click, fillQuiz, findSeed, startScout } from "./testUtils";
 
 const past = (seed: number, missed: Question | null): Attempt => ({
   seed,
@@ -139,4 +140,39 @@ test("a damaged practice note is ignored", () => {
   open("/?seed=42");
   finish();
   expect(panel()).not.toBeInTheDocument();
+});
+
+describe("each target explains its lobby from the boards", () => {
+  function results(target: Question) {
+    history(10, target);
+    const seed = findSeed((lobby, key) => fitsPractice(target, lobby, key));
+    sessionStorage.setItem("scoutlab.practice", JSON.stringify({ seed, target }));
+    open(`/?seed=${seed}`);
+    const opened = current();
+    finish();
+    return { ...opened, unit: championOf(opened.lobby.targetId).name };
+  }
+
+  test("holders: names exactly the players with it only on the bench", () => {
+    const { lobby, unit } = results(0);
+    const has = (zone: { championId: string }[]) => zone.some((u) => u.championId === lobby.targetId);
+    const text = panel()!.textContent!;
+    expect(text).toContain(`had ${unit} only on the bench`);
+    for (const p of lobby.opponents) expect(text.includes(p.name)).toBe(has(p.bench) && !has(p.board));
+  });
+
+  test("carry side: gives the carry's side and the other unit", () => {
+    const { lobby, key } = results(2);
+    const next = lobby.opponents[lobby.nextOpponent];
+    expect(panel()).toHaveTextContent(`${next.name}'s carry was on the ${key.carrySide}, but`);
+    const named = next.board.filter((u) => panel()!.textContent!.includes(`but ${championOf(u.championId).name} had`));
+    expect(named).toHaveLength(1);
+    expect(named[0].items).toHaveLength(2);
+    expect(named[0].hex!.col < 3 ? "left" : "right").not.toBe(key.carrySide);
+  });
+
+  test("roll: gives the chance", () => {
+    const { key } = results(3);
+    expect(panel()).toHaveTextContent(`Your chance was ${Math.round(key.hitChance * 100)}%, close to the line.`);
+  });
 });

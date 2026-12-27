@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import type { Attempt } from "@/core/types";
 import { ATTEMPTS_KEY, readAttempts } from "./attempts";
 import { Report } from "./Report";
@@ -177,4 +177,11 @@ test("practice scores get their own line", () => {
   open([...drills(10), drill(40, { practice: 1 }), drill(41, { practice: 1, correct: [true, true, true, true] })]);
   expect(screen.getByText("Copies left: 1 of 2")).toBeInTheDocument();
   expect(cells(/^Copies left/)[3]).toBe("0 of 10 (0%)");
+});
+
+test("coming Back to the report shows drills finished since", () => {
+  open(drills(3));
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(drills(5)));
+  act(() => void window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })));
+  expect(screen.getByText(/5 drills counted/)).toBeInTheDocument();
 });
