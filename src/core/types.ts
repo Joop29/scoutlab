@@ -64,6 +64,9 @@ export type Attempt = {
   generatorVersion: number;
   seconds: number;
   answers: Answers;
+  /** One per question, in quiz order. */
   correct: boolean[];
+  /** Missing on drills saved before the scouting report existed. */
+  key?: AnswerKey;
   finishedAt: string;
 };

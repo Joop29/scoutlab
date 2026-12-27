@@ -38,12 +38,14 @@ function Drill({ seed, onNext }: { seed: number; onNext: () => void }) {
       );
     case "quiz": {
       const submit = (answers: Answers) => {
+        const key = solve(lobby, set19);
         saveAttempt({
           seed,
           generatorVersion: lobby.generatorVersion,
           seconds: state.seconds,
           answers,
-          correct: grade(answers, solve(lobby, set19)),
+          correct: grade(answers, key),
+          key,
           finishedAt: new Date().toISOString(),
         });
         dispatch({ type: "submit", answers });

@@ -2,6 +2,8 @@
 
 A practice site for Teamfight Tactics scouting. You get a board, a target unit and a timer. You look through seven opponents' boards, answer four questions from memory, then see what a wrong copy count does to your odds.
 
+Your report, at `/report`, shows which question you miss most. It uses drills saved in your browser.
+
 Everything runs in the browser. There is no server, account or live-game data. Boards are simulated.
 
 ## Run it
@@ -26,7 +28,7 @@ Open http://localhost:3000. Add `?seed=42` to the address to replay a lobby.
 
 - `src/core`: pool, odds, generator, answers and grading. Plain TypeScript with no UI.
 - `src/config`: set data, comp templates and drill settings.
-- `src/ui`: the brief, scout, quiz and results screens.
+- `src/ui`: the brief, scout, quiz, results and report screens.
 - `docs`: the design, the build plan and where the Set 19 numbers came from.
 
 ## Update for a new patch

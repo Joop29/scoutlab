@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useMemo } from "react";
 import { set19 } from "@/config";
 import { COPIES_FOR_TWO_STAR, ROLL_THRESHOLD } from "@/config/drill";
@@ -55,9 +56,12 @@ export function Results({ lobby, answers, onNext }: Props) {
           ))}
         </tbody>
       </table>
-      <button className="button" onClick={onNext}>
-        Next lobby
-      </button>
+      <div className="actions">
+        <button className="button" onClick={onNext}>
+          Next lobby
+        </button>
+        <Link href="/report">See your report</Link>
+      </div>
 
       <MathPanel lobby={lobby} answerKey={key} target={target} />
 
