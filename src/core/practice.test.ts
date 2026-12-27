@@ -2,9 +2,24 @@ import { set19, templates } from "@/config";
 import { fixture } from "./fixtures";
 import { generateLobby } from "./generator";
 import { fitsPractice, pickPractice } from "./practice";
-import { createRng } from "./rng";
+import { createRng, type Rng } from "./rng";
 import { solve } from "./solve";
 import type { Lobby, Player, Question, Unit } from "./types";
+
+// Lobbies are slow to build, so the statistics below draw from 5,000 that are built once each.
+vi.mock("./generator", async (original) => {
+  const real = await original<typeof import("./generator")>();
+  const built = new Map<number, Lobby>();
+  const generateLobby: typeof real.generateLobby = (seed, cfg, templates) => {
+    if (!built.has(seed)) built.set(seed, real.generateLobby(seed, cfg, templates));
+    return built.get(seed)!;
+  };
+  return { ...real, generateLobby };
+});
+function fewSeeds(seed: number): Rng {
+  const rng = createRng(seed);
+  return { ...rng, int: () => rng.int(0, 4999) };
+}
 
 const HOLDERS = 0, COPIES = 1, CARRY = 2, ROLL = 3;
 const unit = (championId: string, star: 1 | 2 = 1, change: Partial<Unit> = {}): Unit => ({
@@ -56,7 +71,7 @@ test("roll practice needs a chance within 15 points of the line", () => {
 
 describe("picked lobbies", () => {
   const pickMany = (question: Question, n: number) => {
-    const rng = createRng(7);
+    const rng = fewSeeds(7);
     return Array.from({ length: n }, () => {
       const { seed, target } = pickPractice([question], set19, templates, rng);
       const lobby = generateLobby(seed, set19, templates);
@@ -88,7 +103,7 @@ describe("picked lobbies", () => {
   });
 
   test("a tie practises every tied question", () => {
-    const rng = createRng(3);
+    const rng = fewSeeds(3);
     const targets = Array.from({ length: 60 }, () => pickPractice([CARRY, ROLL], set19, templates, rng).target);
     expect(new Set(targets)).toEqual(new Set([null, CARRY, ROLL]));
   });
@@ -96,7 +111,7 @@ describe("picked lobbies", () => {
   test("when nothing fits, the lobby is an ordinary one", () => {
     // No lobby fits a question that doesn't exist.
     const picks = Array.from({ length: 4 }, (_, i) =>
-      pickPractice([9 as Question], set19, templates, createRng(i)));
+      pickPractice([9 as Question], set19, templates, fewSeeds(i)));
     expect(picks.every((p) => p.target === null)).toBe(true);
   });
 });
