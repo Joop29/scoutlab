@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "lint": "eslint",
+    "portraits": "node scripts/portraits.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

@@ -11,6 +11,10 @@ export function Footer() {
         Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and
         all associated properties are trademarks or registered trademarks of Riot Games, Inc.
       </p>
+      <p>
+        ScoutLab was created under Riot Games&apos; &ldquo;Legal Jibber Jabber&rdquo; policy using assets
+        owned by Riot Games. Riot Games does not endorse or sponsor this project.
+      </p>
     </footer>
   );
 }

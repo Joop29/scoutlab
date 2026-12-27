@@ -1,6 +1,7 @@
 import { copiesOf } from "@/core/pool";
 import type { Player, Unit } from "@/core/types";
 import { championOf, copiesText } from "./names";
+import { Portrait } from "./Portrait";
 
 type Evidence = { targetId: string; showCarry: boolean };
 type Props = { player: Player; evidence?: Evidence; note?: string };
@@ -50,29 +51,30 @@ function UnitTile({ unit, evidence }: { unit: Unit; evidence?: Evidence }) {
 
   return (
     <div className="unit" data-cost={cost} data-evidence={marks.length > 0 || undefined}>
-      <span className="unit-top">
+      <span className="unit-art">
+        <Portrait championId={unit.championId} className="unit-portrait" />
         <span className="unit-cost" title={`${cost}-cost`}>
           {cost}
         </span>
         <span className="unit-stars" role="img" aria-label={`${unit.star}-star`}>
           {"★".repeat(unit.star)}
         </span>
+        {unit.items.length > 0 && (
+          <span
+            className="unit-items"
+            role="img"
+            aria-label={`Items: ${unit.items.join(", ")}`}
+            title={unit.items.join(", ")}
+          >
+            {unit.items.map((item) => (
+              <i key={item} />
+            ))}
+          </span>
+        )}
       </span>
       <span className="unit-name" data-long={hasLongWord(name) || undefined}>
         {name}
       </span>
-      {unit.items.length > 0 && (
-        <span
-          className="unit-items"
-          role="img"
-          aria-label={`Items: ${unit.items.join(", ")}`}
-          title={unit.items.join(", ")}
-        >
-          {unit.items.map((item) => (
-            <i key={item} />
-          ))}
-        </span>
-      )}
       {marks.length > 0 && <span className="unit-mark">{marks.join(", ")}</span>}
     </div>
   );

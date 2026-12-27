@@ -3,6 +3,7 @@ import type { Lobby } from "@/core/types";
 import { BoardView } from "./BoardView";
 import { championOf } from "./names";
 import { PhaseHeading } from "./PhaseHeading";
+import { Portrait } from "./Portrait";
 import { useCountdown } from "./useCountdown";
 
 type Props = { lobby: Lobby; seconds: number; onDone: () => void };
@@ -25,7 +26,10 @@ export function Scout({ lobby, seconds, onDone }: Props) {
   return (
     <main className="page scout">
       <div className="clock">
-        <PhaseHeading>Find every {championOf(lobby.targetId).name}</PhaseHeading>
+        <div className="target">
+          <Portrait championId={lobby.targetId} className="target-portrait" />
+          <PhaseHeading>Find every {championOf(lobby.targetId).name}</PhaseHeading>
+        </div>
         <span className="clock-number" role="timer">
           {Math.ceil(left)}
         </span>

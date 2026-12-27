@@ -7,11 +7,11 @@
   --blue: #1b56b3;
   --red: #c81e3a;
   --green: #17704a;
-  --cost-1: #7b8791;
-  --cost-2: #2f8a57;
+  --cost-1: #65717b;
+  --cost-2: #2a7a4c;
   --cost-3: #2a6fc4;
   --cost-4: #9a35b0;
-  --cost-5: #c98a10;
+  --cost-5: #d59a1c;
 }
 
 * {
@@ -269,7 +269,7 @@ a.button {
 }
 
 .hex {
-  height: 4.5rem;
+  height: 5.5rem;
   border-radius: 0.5rem;
   background: #dfe8eb;
 }
@@ -282,58 +282,124 @@ a.button {
   position: relative;
   height: 100%;
   min-width: 0;
-  padding: 0.25rem 0.375rem 0.25rem;
   border-radius: 0.5rem;
   background: var(--tile);
-  border: 1px solid var(--line);
-  border-top: 5px solid var(--cost);
+  border: 2px solid var(--cost);
   display: flex;
   flex-direction: column;
   font-stretch: 78%;
 }
 
-.unit[data-cost="1"] { --cost: var(--cost-1); }
-.unit[data-cost="2"] { --cost: var(--cost-2); }
-.unit[data-cost="3"] { --cost: var(--cost-3); }
-.unit[data-cost="4"] { --cost: var(--cost-4); }
-.unit[data-cost="5"] { --cost: var(--cost-5); }
+[data-cost="1"] { --cost: var(--cost-1); }
+[data-cost="2"] { --cost: var(--cost-2); }
+[data-cost="3"] { --cost: var(--cost-3); }
+[data-cost="4"] { --cost: var(--cost-4); }
+[data-cost="5"] { --cost: var(--cost-5); }
 
-.unit-top {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8125rem;
-  line-height: 1.1;
+/* The picture takes whatever height the name leaves. */
+.unit-art {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: var(--cost);
+}
+
+.unit-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.unit-cost,
+.unit-stars,
+.unit-items {
+  position: absolute;
+  line-height: 1;
 }
 
 .unit-cost {
+  top: 0;
+  left: 0;
+  padding: 0.125rem 0.25rem 0.1875rem;
+  border-bottom-right-radius: 0.375rem;
+  background: var(--cost);
+  color: #fff;
+  font-size: 0.8125rem;
   font-weight: 600;
+}
+
+/* White is too faint on gold. */
+[data-cost="5"] .unit-cost {
+  color: var(--ink);
+}
+
+/* Stars and items decide the answers, so they sit on solid plates, not on the art. */
+.unit-stars,
+.unit-items {
+  background: var(--ink);
+  color: #fff;
 }
 
 .unit-stars {
-  font-size: 1.0625rem;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-}
-
-.unit-name {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.05;
-  margin-top: 0.125rem;
-  overflow-wrap: anywhere;
+  top: 0;
+  right: 0;
+  padding: 0.125rem 0.25rem 0.1875rem;
+  border-bottom-left-radius: 0.375rem;
+  font-size: 0.875rem;
 }
 
 .unit-items {
+  bottom: 0;
+  left: 0;
   display: flex;
   gap: 3px;
-  margin-top: auto;
+  padding: 4px;
+  border-top-right-radius: 0.375rem;
 }
 
 .unit-items i {
-  width: 9px;
-  height: 9px;
-  background: var(--ink);
+  width: 8px;
+  height: 8px;
+  background: #fff;
   border-radius: 2px;
+}
+
+.unit-name {
+  padding: 0.1875rem 0.25rem 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The champion you are looking for */
+.target {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.target-portrait {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 3px solid var(--cost);
+  border-radius: 0.5rem;
+}
+
+.clock .target {
+  gap: 0.75rem;
+}
+
+.clock .target-portrait {
+  width: 3.25rem;
+  height: 3.25rem;
 }
 
 .bench {
@@ -354,17 +420,18 @@ a.button {
 
 .bench .unit {
   width: 5.25rem;
-  height: 3.5rem;
+  height: 5rem;
 }
 
 /* The red marker loop: the one loud thing on the page. */
 .unit[data-evidence]::after {
   content: "";
   position: absolute;
-  inset: -10px -8px;
+  inset: -9px;
   border: 4px solid var(--red);
-  border-radius: 47% 53% 44% 56% / 58% 46% 54% 42%;
-  rotate: -3deg;
+  /* Loose at the corners, so the line misses the stars and cost. */
+  border-radius: 34% 24% 32% 26% / 26% 22% 24% 28%;
+  rotate: -2deg;
   pointer-events: none;
   z-index: 1;
   animation: circle 0.5s ease-out both;
@@ -416,8 +483,9 @@ a.button {
   position: relative;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  padding-bottom: 0.75rem;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
 }
 
 .clock-number {
@@ -732,17 +800,25 @@ legend {
 
 /* Narrow boards, such as two side by side: tighter names, so none splits mid-word. */
 @container (max-width: 560px) {
-  .unit {
-    padding-inline: 0.25rem;
-  }
-
   .unit-name {
+    padding-inline: 0.125rem;
     font-size: 0.8125rem;
     font-stretch: 62%;
   }
 
   .unit-name[data-long] {
     font-size: 0.75rem;
+  }
+}
+
+/* Short laptop screens: keep the whole board and the button in view. */
+@media (max-height: 860px) and (min-width: 561px) {
+  .scout .hex {
+    height: 4.75rem;
+  }
+
+  .scout .bench .unit {
+    height: 4.5rem;
   }
 }
 
@@ -763,13 +839,29 @@ legend {
     font-size: 0.8125rem;
   }
 
-  .unit {
-    padding: 0.125rem 0.125rem 0.25rem;
+  .unit-cost,
+  .unit-stars {
+    padding-inline: 0.125rem;
+    font-size: 0.75rem;
   }
 
-  .unit-stars {
-    font-size: 0.8125rem;
-    line-height: 1.1;
+  .unit-items {
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .unit-items i {
+    width: 7px;
+    height: 7px;
+  }
+
+  .target {
+    gap: 0.75rem;
+  }
+
+  .target-portrait {
+    width: 3.5rem;
+    height: 3.5rem;
   }
 
   /* Seven fit in one row, the most a bench holds, so nothing below it moves between boards. */
@@ -785,10 +877,11 @@ legend {
 
   .bench .unit {
     width: auto;
-    height: 4.5rem;
+    height: 5.5rem;
   }
 
   .unit-name {
+    padding-inline: 0;
     font-size: 0.75rem;
     font-stretch: 62%;
   }

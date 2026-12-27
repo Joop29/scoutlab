@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { TIMERS } from "@/config/drill";
 import type { Lobby } from "@/core/types";
 import { BoardView } from "./BoardView";
 import { Facts } from "./Facts";
 import { championOf } from "./names";
 import { PhaseHeading } from "./PhaseHeading";
+import { Portrait, preloadPortraits } from "./Portrait";
 
 const DIFFICULTY: Record<(typeof TIMERS)[number], string> = { 30: "easy", 15: "medium", 8: "hard" };
 
@@ -13,10 +14,14 @@ type Props = { lobby: Lobby; title: string; lead: string; children: ReactNode };
 /** `children` is how the player starts. */
 export function Brief({ lobby, title, lead, children }: Props) {
   const target = championOf(lobby.targetId).name;
+  useEffect(() => preloadPortraits(lobby), [lobby]);
   return (
     <main className="page brief">
       <div className="brief-text">
-        <PhaseHeading>{title}</PhaseHeading>
+        <div className="target">
+          <Portrait championId={lobby.targetId} className="target-portrait" />
+          <PhaseHeading>{title}</PhaseHeading>
+        </div>
         <p className="lead">{lead}</p>
         <Facts lobby={lobby} />
         <h2>What to look for</h2>
