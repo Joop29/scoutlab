@@ -248,6 +248,7 @@ a.button {
 /* Boards */
 .board {
   min-width: 0;
+  container-type: inline-size;
 }
 
 .board-title {
@@ -727,6 +728,22 @@ legend {
 
 .button-danger:hover {
   background: #97152b;
+}
+
+/* Narrow boards, such as two side by side: tighter names, so none splits mid-word. */
+@container (max-width: 560px) {
+  .unit {
+    padding-inline: 0.25rem;
+  }
+
+  .unit-name {
+    font-size: 0.8125rem;
+    font-stretch: 62%;
+  }
+
+  .unit-name[data-long] {
+    font-size: 0.75rem;
+  }
 }
 
 @media (hover: none) {
