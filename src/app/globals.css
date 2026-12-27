@@ -92,6 +92,10 @@ a {
   gap: 1rem 1.5rem;
 }
 
+.copy [role="status"]:not(:empty) {
+  margin-left: 0.75rem;
+}
+
 .copy-by-hand {
   display: grid;
   gap: 0.4rem;

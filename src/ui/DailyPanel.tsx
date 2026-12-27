@@ -55,10 +55,12 @@ function CopyResult({ text }: { text: string }) {
   };
   return (
     <>
-      <button className="button button-quiet" onClick={copy}>
-        Copy result
-      </button>
-      <span role="status">{outcome === "copied" && "Copied"}</span>
+      <span className="copy">
+        <button className="button button-quiet" onClick={copy}>
+          Copy result
+        </button>
+        <span role="status">{outcome === "copied" && "Copied"}</span>
+      </span>
       {outcome === "blocked" && (
         <label className="copy-by-hand">
           Your browser blocked copying. Copy this:
