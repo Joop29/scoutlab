@@ -1,18 +1,24 @@
 # ScoutLab
 
-A practice site for Teamfight Tactics scouting. You get a board, a target unit and a timer. You look through seven opponents' boards, answer four questions from memory, then see what a wrong copy count does to your odds.
+A side project: a practice site for reading boards in Teamfight Tactics. You get a board, a target unit and a timer. You look through seven opponents' boards, answer four questions from memory, then see what a wrong copy count does to your odds.
 
 Your report, at `/report`, shows which question you miss most. It uses drills saved in your browser. After 10 drills, **Practice this** picks lobbies that test that question.
 
 The Daily Lobby, at `/daily`, is the same for everyone on a given date. The date is the seed, so raising `GENERATOR_VERSION` changes that day's lobby. Update near midnight.
 
-Everything runs in the browser. There is no server, account or live-game data. Boards are simulated.
+Everything runs in the browser. There is no server, account or live-game data. Boards are simulated, so it isn't a tool to use during a match.
+
+It isn't hosted anywhere. To try it, run it on your own computer.
+
+Built with Next.js, React and TypeScript.
 
 ## Run it
 
 Needs Node.js 24 or newer.
 
 ```
+git clone https://github.com/Joop29/scoutlab.git
+cd scoutlab
 npm install
 npm run dev
 ```
@@ -40,13 +46,8 @@ Open http://localhost:3000. Add `?seed=42` to the address to replay a lobby.
 3. Raise `GENERATOR_VERSION` in `src/config/drill.ts`. Do this for any change to code, config or templates that changes what a seed produces.
 4. Update the expected numbers in `src/config/config.test.ts`, then run `npm test`.
 
-## Before you launch
+## Riot's rules
 
-From Riot's [general policies](https://developer.riotgames.com/policies/general) and [TFT policies](https://developer.riotgames.com/docs/tft), read on 2026-12-26. Read them again before launch.
+If this ever goes public as a website, read Riot's [general policies](https://developer.riotgames.com/policies/general) and [TFT policies](https://developer.riotgames.com/docs/tft) first. Riot requires products that serve players to be registered, and doesn't allow live scouting tools or skill ratings.
 
-- **Register the site first.** Riot requires this for any product that serves players, even one that doesn't use their API. Changes need to be submitted too.
-- Riot doesn't allow games made with its IP, or products that closely resemble its games. ScoutLab is a training tool with its own look. Describe it that way when you register.
-- Don't add an MMR, Elo or other skill rating.
-- Charging money needs approval from Riot first, and a free version has to stay available.
-- Don't turn this into something that reads or advises on a live game. Riot lists live scouting tools as not approved.
-- Keep Riot's notice in the footer.
+ScoutLab isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
