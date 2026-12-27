@@ -6,12 +6,13 @@ import { buildReport, type WeakSpot } from "@/core/report";
 import { createRng } from "@/core/rng";
 import { solve } from "@/core/solve";
 import { isQuestion, readAttempts } from "./attempts";
+import { HOME_PATH } from "./homePath";
 import { parseSeed, randomSeed } from "./seed";
 
 const PRACTICE_KEY = "scoutlab.practice";
 /** Enough to go Back through a sitting. */
 const REMEMBERED = 50;
-export const PRACTICE_LINK = "/?practice=1";
+export const PRACTICE_LINK = `${HOME_PATH}?practice=1`;
 
 /** `practice` is null outside practice. */
 export type Current = { seed: number; practice: Pick<PracticePick, "target"> | null };

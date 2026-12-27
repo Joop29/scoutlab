@@ -1,5 +1,7 @@
 # ScoutLab
 
+**Play it: [joop29.github.io/scoutlab](https://joop29.github.io/scoutlab/)**
+
 A side project: a practice site for reading boards in Teamfight Tactics. You get a board, a target unit and a timer. You look through seven opponents' boards, answer four questions from memory, then see what a wrong copy count does to your odds.
 
 ![A drill in progress. The heading says "Find every Xayah" with 22 seconds left, above Player 7's board and bench.](docs/images/drill.png)
@@ -12,13 +14,11 @@ Every copy you were looking for is circled:
 
 ![Two boards with each Xayah circled in red and labeled with how many copies it counts for.](docs/images/boards.png)
 
-Your report, at `/report`, shows which question you miss most. It uses drills saved in your browser. After 10 drills, **Practice this** picks lobbies that test that question.
+Your report shows which question you miss most. It uses drills saved in your browser. After 10 drills, **Practice this** picks lobbies that test that question.
 
-The Daily Lobby, at `/daily`, is the same for everyone on a given date. The date is the seed, so raising `GENERATOR_VERSION` changes that day's lobby. Update near midnight.
+The Daily Lobby is the same for everyone on a given date. The date is the seed, so raising `GENERATOR_VERSION` changes that day's lobby. Update near midnight.
 
 Everything runs in the browser. There is no server, account or live-game data. Boards are simulated, so it isn't a tool to use during a match.
-
-It isn't hosted anywhere. To try it, run it on your own computer.
 
 Built with Next.js, React and TypeScript.
 
@@ -42,6 +42,8 @@ Open http://localhost:3000. Add `?seed=42` to the address to replay a lobby.
 | `npm run lint` | Checks code style |
 | `npm run build` | Writes the static site to `out/` |
 
+Every push to `main` runs the checks, then publishes the site to GitHub Pages. The steps are in `.github/workflows/publish.yml`.
+
 ## Where things are
 
 - `src/core`: pool, odds, generator, answers and grading. Plain TypeScript with no UI.
@@ -58,6 +60,6 @@ Open http://localhost:3000. Add `?seed=42` to the address to replay a lobby.
 
 ## Riot's rules
 
-If this ever goes public as a website, read Riot's [general policies](https://developer.riotgames.com/policies/general) and [TFT policies](https://developer.riotgames.com/docs/tft) first. Riot requires products that serve players to be registered, and doesn't allow live scouting tools or skill ratings.
+Riot's [general policies](https://developer.riotgames.com/policies/general) and [TFT policies](https://developer.riotgames.com/docs/tft) apply to this site. Riot requires products that serve players to be registered, and doesn't allow live scouting tools or skill ratings.
 
 ScoutLab isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
