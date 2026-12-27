@@ -4,6 +4,7 @@ import {
   DEAD_ZONE,
   GENERATOR_VERSION,
   GOLD_RANGE,
+  HOLD_CHANCE,
   ROLL_THRESHOLD,
   TWO_STAR_FOUR_COST_CHANCE,
 } from "@/config/drill";
@@ -12,18 +13,23 @@ import { createRng, type Rng } from "./rng";
 import { TARGET_COST, solve } from "./solve";
 import type { Champion, Cost, Hex, Lobby, Play, Player, SetConfig, Star, Template, Unit } from "./types";
 
-const MAX_ATTEMPTS = 1000;
+const MAX_ATTEMPTS = 5000;
 const LEVEL = 8;
 const OPPONENTS = 7;
 const MAX_RIVALS = 3;
-const RIVAL_COPIES = [1, 1, 2, 3, 4] as const;
+/** Copies an opponent holds when their comp uses the target, and when it doesn't. */
+const COMP_COPIES = [1, 1, 2, 3, 4] as const;
+const SPARE_COPIES = [1, 1, 2] as const;
 const CARRY_COLUMNS = [0, 1, 5, 6];
 const CARRY_ROW = { front: 1, back: 3 };
 const ROWS = { front: [0, 1], back: [2, 3] };
 const COLUMNS = [0, 1, 2, 3, 4, 5, 6];
 
-/** Star levels of the target that one player holds. */
-type TargetDeal = { board?: Star; bench?: Star };
+/** What the player is told before scouting. */
+export type Brief = { held: 1 | 2; gold: number; target: Champion; comp: Template; goal: Play };
+
+/** How one player holds the target: its star level on the board, and one-stars on the bench. */
+type TargetDeal = { board?: Star; bench: number };
 
 type Context = {
   rng: Rng;
@@ -31,7 +37,6 @@ type Context = {
   champions: Map<string, Champion>;
   /** Champions that need no unlock. */
   base: Champion[];
-  templates: Template[];
   target: Champion;
   shopOdds: Record<Cost, number>;
 };
@@ -40,16 +45,35 @@ export function generateLobby(seed: number, cfg: SetConfig, templates: Template[
   const rng = createRng(seed);
   // Fixed for every attempt. Redrawing any of these would let it lean toward the goal, and the
   // brief would then give the answer away.
-  const held = rng.pick([1, 2] as const);
-  const [minGold, maxGold] = GOLD_RANGE[held];
-  const gold = rng.int(minGold, maxGold);
-  const goal = rng.pick(["roll", "other"] as const);
+  const brief = briefDrawer(cfg, templates)(rng);
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const lobby = tryLobby(seed, rng, cfg, templates, held, gold);
-    if (lobby && meetsGoal(lobby, cfg, goal)) return lobby;
+    const lobby = tryLobby(seed, rng, cfg, templates, brief);
+    if (lobby && meetsGoal(lobby, cfg, brief.goal)) return lobby;
   }
   throw new Error(`No valid lobby for seed ${seed} after ${MAX_ATTEMPTS} attempts`);
+}
+
+/** Reads the brief a seed gives, without the cost of building its boards. */
+export function briefReader(cfg: SetConfig, templates: Template[]): (seed: number) => Brief {
+  const draw = briefDrawer(cfg, templates);
+  return (seed) => draw(createRng(seed));
+}
+
+function briefDrawer(cfg: SetConfig, templates: Template[]): (rng: Rng) => Brief {
+  const targets = cfg.champions
+    .filter((c) => c.cost === TARGET_COST && !c.needsUnlock)
+    .map((target) => ({ target, comps: templates.filter((t) => t.unitIds.includes(target.id)) }));
+
+  return (rng) => {
+    const held = rng.pick([1, 2] as const);
+    const [minGold, maxGold] = GOLD_RANGE[held];
+    const gold = rng.int(minGold, maxGold);
+    const goal = rng.pick(["roll", "other"] as const);
+    // The target comes first. Picking a comp first would make units that many comps use too common.
+    const { target, comps } = rng.pick(targets);
+    return { held, gold, goal, target, comp: rng.pick(comps) };
+  };
 }
 
 function meetsGoal(lobby: Lobby, cfg: SetConfig, goal: Play): boolean {
@@ -62,23 +86,22 @@ function tryLobby(
   rng: Rng,
   cfg: SetConfig,
   templates: Template[],
-  held: 1 | 2,
-  gold: number,
+  { held, gold, target, comp }: Brief,
 ): Lobby | null {
   const pool = new Pool(cfg);
   const base = cfg.champions.filter((c) => !c.needsUnlock);
-  const target = rng.pick(base.filter((c) => c.cost === TARGET_COST));
   const champions = new Map(cfg.champions.map((c) => [c.id, c]));
   const shopOdds = cfg.shopOdds[LEVEL];
-  const ctx: Context = { rng, pool, champions, base, templates, target, shopOdds };
+  const ctx: Context = { rng, pool, champions, base, target, shopOdds };
 
   // Deal every copy of the target first, so no filler unit can take one.
   pool.take(target.id, held);
-  const myDeal: TargetDeal = held === 1 ? { board: 1 } : { board: 1, bench: 1 };
-  const deals = dealToRivals(ctx);
+  const comps = Array.from({ length: OPPONENTS }, () => rng.pick(templates));
+  const deals = dealToRivals(ctx, comps);
+  if (!deals) return null;
 
-  const me = buildPlayer(ctx, "You", myDeal);
-  const opponents = deals.map((deal, i) => buildPlayer(ctx, `Player ${i + 1}`, deal));
+  const me = buildPlayer(ctx, "You", comp, { board: 1, bench: held - 1 });
+  const opponents = deals.map((deal, i) => buildPlayer(ctx, `Player ${i + 1}`, comps[i], deal));
   if (!me || !opponents.every((p) => p !== null)) return null;
 
   return {
@@ -96,38 +119,36 @@ function tryLobby(
   };
 }
 
-function dealToRivals({ rng, pool, target }: Context): TargetDeal[] {
-  const deals: TargetDeal[] = Array.from({ length: OPPONENTS }, () => ({}));
-  const rivals = shuffle(rng, [...deals.keys()]).slice(0, rng.int(0, MAX_RIVALS));
-  for (const i of rivals) {
-    const copies = Math.min(rng.pick(RIVAL_COPIES), pool.left(target.id));
+/** Null when these comps want more copies than the pool has. */
+function dealToRivals({ rng, pool, target }: Context, comps: Template[]): TargetDeal[] | null {
+  const uses = comps.map((comp) => comp.unitIds.includes(target.id));
+  const rivals = comps.flatMap((comp, i) => {
+    // A comp is never without its carry.
+    const holds = comp.carryId === target.id || rng.next() < HOLD_CHANCE[uses[i] ? "inComp" : "spare"];
+    return holds ? [i] : [];
+  });
+  if (rivals.length > MAX_RIVALS) return null;
+
+  const deals: TargetDeal[] = comps.map(() => ({ bench: 0 }));
+  for (const i of shuffle(rng, rivals)) {
+    const copies = Math.min(rng.pick(uses[i] ? COMP_COPIES : SPARE_COPIES), pool.left(target.id));
+    if (copies === 0) return null;
     pool.take(target.id, copies);
-    if (copies === 1) deals[i] = rng.pick<TargetDeal>([{ board: 1 }, { bench: 1 }]);
-    if (copies === 2) deals[i] = { board: 1, bench: 1 };
-    if (copies === 3) deals[i] = { board: 2 };
-    if (copies === 4) deals[i] = { board: 2, bench: 1 };
+    if (!uses[i]) deals[i] = { bench: copies };
+    else if (copies < COPIES_FOR_TWO_STAR) deals[i] = { board: 1, bench: copies - 1 };
+    else deals[i] = { board: 2, bench: copies - COPIES_FOR_TWO_STAR };
   }
   return deals;
 }
 
-function buildPlayer(ctx: Context, name: string, deal: TargetDeal): Player | null {
+function buildPlayer(ctx: Context, name: string, comp: Template, deal: TargetDeal): Player | null {
   const { rng, pool, base, target } = ctx;
-  const template = rng.pick(ctx.templates);
-  const ids = [...template.unitIds];
-  const carryIndex = ids.indexOf(template.carryId);
-
-  let targetIndex = ids.indexOf(target.id);
-  if (deal.board && targetIndex === -1) {
-    const swappable = [...ids.keys()].filter(
-      (i) => i !== carryIndex && ctx.champions.get(ids[i])!.line === target.line,
-    );
-    targetIndex = rng.pick(swappable);
-    ids[targetIndex] = target.id;
-  }
+  const ids = comp.unitIds;
+  const carryIndex = ids.indexOf(comp.carryId);
 
   const units: Unit[] = [];
-  for (const [i, id] of ids.entries()) {
-    if (deal.board && i === targetIndex) {
+  for (const id of ids) {
+    if (deal.board && id === target.id) {
       units.push({ championId: id, star: deal.board, items: [] });
       continue;
     }
@@ -139,7 +160,7 @@ function buildPlayer(ctx: Context, name: string, deal: TargetDeal): Player | nul
   giveItems(rng, units, carryIndex);
   placeUnits(ctx, units, carryIndex);
 
-  const bench: Unit[] = deal.bench ? [{ championId: target.id, star: deal.bench, items: [] }] : [];
+  const bench: Unit[] = Array.from({ length: deal.bench }, () => ({ championId: target.id, star: 1, items: [] }));
   for (let i = rng.int(2, 5); i > 0; i--) {
     // A third one-star would combine into a two-star, so it can't sit on a bench.
     const oneStars = (id: string) =>

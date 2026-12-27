@@ -90,11 +90,11 @@ Level 8 shop odds: 15 / 20 / 32 / 30 / 3 percent. The champion table, templates,
 
 ## Generator
 
-1. Seed the random generator. Draw held copies (1 or 2), gold, and the goal (roll or pass, 50/50). These stay fixed through retries, so the brief never hints at the answer. Gold is 36–60 when you hold 1 and 18–40 when you hold 2. Every amount in those ranges can go either way.
+1. Seed the random generator. Draw held copies (1 or 2), gold, the goal (roll or pass, 50/50), the target from the 4-costs, and your comp from those that use the target. These stay fixed through retries, so the brief never hints at the answer. Gold is 38–60 when you hold 1 and 18–40 when you hold 2. Every amount in those ranges can go either way.
 2. Fill the pool with champions that need no unlock.
-3. Pick the target from the 4-costs. Take your copies.
-4. Pick 0–3 rivals. Each gets 1 to 4 copies on board, bench or both.
-5. Fill all eight boards from templates, eight units each, taking every unit from the pool. If a unit is short, already on that board, or is the target on a non-rival's board, swap in one of the same line and a cost within 1. One- to three-costs are 2-star, five-costs are 1-star, and a four-cost is 2-star 10% of the time. That 10% is our estimate for 4-2, not a sourced number. Add 2–5 one-star bench units, never the target. Pick each one's cost by the level 8 shop odds.
+3. Take your copies. Pick a comp for each opponent.
+4. Deal the target to 0–3 rivals. An opponent whose comp uses it holds it 60% of the time, or always when it's their carry, with 1 to 4 copies and at least one unit on the board. Any other opponent holds it 12% of the time, with 1 or 2 copies on the bench only. Those two rates are our estimates, not sourced numbers. Start again if more than three hold it.
+5. Fill all eight boards from templates, eight units each, taking every unit from the pool. If a unit is short, already on that board, or is the target in a comp whose player doesn't hold it, swap in one of the same line and a cost within 1. One- to three-costs are 2-star, five-costs are 1-star, and a four-cost is 2-star 10% of the time. That 10% is our estimate for 4-2, not a sourced number. Add 2–5 one-star bench units, never the target. Pick each one's cost by the level 8 shop odds.
 6. Place units. Each opponent has **exactly one** three-item unit, its carry, in columns 0–1 or 5–6. Back-line carries go in row 3. **(call)** Melee carries go in row 1, because a melee carry in the back corner isn't realistic.
 7. Work out the answers from the finished lobby only. If the goal is missed or the chance is from 45% to 55%, go back to step 2 with the next random numbers.
 

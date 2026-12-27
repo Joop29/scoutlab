@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { set19, templates } from "@/config";
-import { GENERATOR_VERSION, TWO_STAR_FOUR_COST_CHANCE } from "@/config/drill";
-import { generateLobby } from "./generator";
+import { GENERATOR_VERSION, GOLD_RANGE, TWO_STAR_FOUR_COST_CHANCE } from "@/config/drill";
+import { briefReader, generateLobby } from "./generator";
 import { findCarry, solve } from "./solve";
-import type { AnswerKey, Cost, Lobby } from "./types";
+import type { AnswerKey, Cost, Lobby, Player } from "./types";
 
 const SEEDS = 10_000;
 const champion = new Map(set19.champions.map((c) => [c.id, c]));
@@ -31,6 +31,12 @@ function tally(lobby: Lobby): Map<string, number> {
   return counts;
 }
 
+/** The comp a board was built from: the one it shares the most units with. */
+function compOf({ board }: Player) {
+  const shared = (ids: string[]) => ids.filter((id) => board.some((u) => u.championId === id)).length;
+  return templates.reduce((best, t) => (shared(t.unitIds) > shared(best.unitIds) ? t : best));
+}
+
 const share = (matches: (x: { lobby: Lobby; key: AnswerKey }) => boolean, within = lobbies) =>
   within.filter(matches).length / within.length;
 
@@ -51,6 +57,17 @@ test("copies left agrees with a separate count", () => {
   );
   expect(wrong).toEqual([]);
 });
+
+test("the hardest brief to build never fails", () => {
+  // Six comps use Leona, so it's rare for almost nobody to hold her, and little gold needs just that.
+  const briefFor = briefReader(set19, templates);
+  const hardest: number[] = [];
+  for (let seed = 0; hardest.length < 1000; seed++) {
+    const { held, gold, goal, target } = briefFor(seed);
+    if (target.id === "leona" && held === 1 && gold === GOLD_RANGE[1][0] && goal === "roll") hardest.push(seed);
+  }
+  for (const seed of hardest) expect(() => generateLobby(seed, set19, templates)).not.toThrow();
+}, 60_000);
 
 test("the same seed gives an identical lobby", () => {
   for (let seed = 0; seed < 100; seed++) {
@@ -106,16 +123,21 @@ test("roll and pass are balanced, whatever you hold", () => {
 
 test("the brief doesn't give away the roll question", () => {
   // Learn the usual answer for each gold and copies held on half the lobbies. Score it on the rest.
-  const brief = (lobby: Lobby) => `${lobby.gold} gold, need ${lobby.copiesNeeded}`;
-  const lean = new Map<string, number>();
-  for (const { lobby, key } of lobbies.slice(0, SEEDS / 2)) {
-    lean.set(brief(lobby), (lean.get(brief(lobby)) ?? 0) + (key.play === "roll" ? 1 : -1));
+  const briefs = [
+    (lobby: Lobby) => `${lobby.gold} gold, need ${lobby.copiesNeeded}`,
+    (lobby: Lobby) => `${lobby.targetId} in ${compOf(lobby.me).id}, need ${lobby.copiesNeeded}`,
+  ];
+  for (const brief of briefs) {
+    const lean = new Map<string, number>();
+    for (const { lobby, key } of lobbies.slice(0, SEEDS / 2)) {
+      lean.set(brief(lobby), (lean.get(brief(lobby)) ?? 0) + (key.play === "roll" ? 1 : -1));
+    }
+    const guessedRight = share(
+      ({ lobby, key }) => (lean.get(brief(lobby)) ?? 0) >= 0 === (key.play === "roll"),
+      lobbies.slice(SEEDS / 2),
+    );
+    expect(guessedRight).toBeLessThan(0.55);
   }
-  const guessedRight = share(
-    ({ lobby, key }) => (lean.get(brief(lobby)) ?? 0) >= 0 === (key.play === "roll"),
-    lobbies.slice(SEEDS / 2),
-  );
-  expect(guessedRight).toBeLessThan(0.55);
 });
 
 test("no coin-flip lobbies", () => {
@@ -168,11 +190,50 @@ test("nobody holds three one-stars of a champion, because TFT would combine them
   }
 });
 
+test("the unit you want is one your comp uses", () => {
+  expect(share(({ lobby }) => compOf(lobby.me).unitIds.includes(lobby.targetId))).toBeGreaterThan(0.99);
+});
+
+test("every 4-cost is the target about equally often", () => {
+  const targets = set19.champions.filter((c) => c.cost === 4 && !c.needsUnlock);
+  for (const { id } of targets) {
+    const seen = share(({ lobby }) => lobby.targetId === id);
+    expect(Math.abs(seen - 1 / targets.length)).toBeLessThan(0.015);
+  }
+});
+
+test("comps say who probably holds your unit, but not for certain", () => {
+  const seats = lobbies.flatMap(({ lobby, key }) =>
+    lobby.opponents.map((o, i) => ({
+      uses: compOf(o).unitIds.includes(lobby.targetId),
+      holds: key.contesters.includes(i),
+    })),
+  );
+  const holding = (uses: boolean) => {
+    const group = seats.filter((s) => s.uses === uses);
+    return group.filter((s) => s.holds).length / group.length;
+  };
+  expect(holding(true)).toBeGreaterThan(0.5);
+  expect(holding(true)).toBeLessThan(0.9);
+  expect(holding(false)).toBeGreaterThan(0.05);
+  expect(holding(false)).toBeLessThan(0.2);
+});
+
+test("a player whose comp doesn't use your unit only has it on the bench", () => {
+  const onBoard = lobbies.filter(({ lobby }) =>
+    lobby.opponents.some(
+      (o) => o.board.some((u) => u.championId === lobby.targetId) && !compOf(o).unitIds.includes(lobby.targetId),
+    ),
+  );
+  expect(onBoard.length / lobbies.length).toBeLessThan(0.01);
+});
+
 // Fails when a seed starts to produce something else. If you meant that, raise GENERATOR_VERSION
 // in src/config/drill.ts and add the new version's fingerprint here.
 const FINGERPRINTS: Record<number, string> = {
   3: "80462a1936156822",
   4: "80d926d31bdddeec",
+  5: "794b39f28d62143d",
 };
 
 test("seeds only change when the generator version does", () => {

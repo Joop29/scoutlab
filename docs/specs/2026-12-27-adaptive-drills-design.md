@@ -25,8 +25,8 @@ Give a player more of the situations they get wrong. The scouting report already
 
 ## Rules
 
-- Half the lobbies are normal, decided by a coin flip each time. A normal one gets the same gold and copies held as a targeted one would have. Otherwise gold alone told them apart 74% of the time for copies left. The cost is that practice for copies left rarely has low gold.
-- For a targeted lobby, find a roll and a pass that fit and have the same gold and copies held, then flip a coin between them. Otherwise "copies left" lobbies would mean pass 93% of the time. Matching the call but not the gold still let gold predict it 62% of the time.
+- Half the lobbies are normal, decided by a coin flip each time. A normal one gets the same gold, copies held, unit and comp as a targeted one would have. Otherwise gold alone told them apart 74% of the time for copies left. The cost is that practice for copies left rarely has low gold.
+- For a targeted lobby, find a roll and a pass that fit and have the same gold, copies held, unit and comp, then flip a coin between them. Otherwise "copies left" lobbies would mean pass 93% of the time. Matching the call but not the gold still let gold predict it 62% of the time.
 - Look through up to 500 random seeds. If no such pair turns up, serve a normal lobby.
 - The generator doesn't change. A practice lobby is an ordinary seed, so its link works for anyone.
 - Targeted drills are saved with the question they tested. They stay out of the table, the weak spot and the habits, and get their own line: the score on the tested question only.

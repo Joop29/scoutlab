@@ -2,24 +2,9 @@ import { set19, templates } from "@/config";
 import { fixture } from "./fixtures";
 import { generateLobby } from "./generator";
 import { fitsPractice, pickPractice } from "./practice";
-import { createRng, type Rng } from "./rng";
+import { createRng } from "./rng";
 import { solve } from "./solve";
-import type { Lobby, Player, Question, Unit } from "./types";
-
-// Lobbies are slow to build, so the statistics below draw from 5,000 that are built once each.
-vi.mock("./generator", async (original) => {
-  const real = await original<typeof import("./generator")>();
-  const built = new Map<number, Lobby>();
-  const generateLobby: typeof real.generateLobby = (seed, cfg, templates) => {
-    if (!built.has(seed)) built.set(seed, real.generateLobby(seed, cfg, templates));
-    return built.get(seed)!;
-  };
-  return { ...real, generateLobby };
-});
-function fewSeeds(seed: number): Rng {
-  const rng = createRng(seed);
-  return { ...rng, int: () => rng.int(0, 4999) };
-}
+import type { AnswerKey, Lobby, Player, Question, Unit } from "./types";
 
 const HOLDERS = 0, COPIES = 1, CARRY = 2, ROLL = 3;
 const unit = (championId: string, star: 1 | 2 = 1, change: Partial<Unit> = {}): Unit => ({
@@ -70,52 +55,60 @@ test("roll practice needs a chance within 15 points of the line", () => {
 });
 
 describe("picked lobbies", () => {
-  const pickMany = (question: Question, n: number) => {
-    const rng = fewSeeds(7);
-    return Array.from({ length: n }, () => {
-      const { seed, target } = pickPractice([question], set19, templates, rng);
-      const lobby = generateLobby(seed, set19, templates);
-      return { target, lobby, key: solve(lobby, set19) };
+  type Pick = { target: Question | null; lobby: Lobby; key: AnswerKey };
+  const ALL = [HOLDERS, COPIES, CARRY, ROLL] as Question[];
+  const PICKS = 800;
+  const picked = new Map<Question, Pick[]>();
+
+  beforeAll(() => {
+    for (const question of ALL) {
+      const rng = createRng(7);
+      const picks = Array.from({ length: PICKS }, () => {
+        const { seed, target } = pickPractice([question], set19, templates, rng);
+        const lobby = generateLobby(seed, set19, templates);
+        return { target, lobby, key: solve(lobby, set19) };
+      });
+      picked.set(question, picks);
+    }
+  }, 240_000);
+
+  /** Learns the usual answer for each brief on half the picks and scores it on the other half, both ways round. */
+  function guessedRight(picks: Pick[], brief: (l: Lobby) => string, answer: (p: Pick) => boolean): number {
+    const halves = [picks.slice(0, PICKS / 2), picks.slice(PICKS / 2)];
+    const right = halves.flatMap((half, i) => {
+      const lean = new Map<string, number>();
+      for (const p of halves[1 - i]) {
+        lean.set(brief(p.lobby), (lean.get(brief(p.lobby)) ?? 0) + (answer(p) ? 1 : -1));
+      }
+      return half.filter((p) => (lean.get(brief(p.lobby)) ?? 0) >= 0 === answer(p));
     });
+    return right.length / picks.length;
+  }
+  const briefs = {
+    gold: (l: Lobby) => `${Math.floor(l.gold / 4)}/${l.copiesNeeded}`,
+    unit: (l: Lobby) => `${l.targetId}/${l.copiesNeeded}`,
   };
 
-  test.each([HOLDERS, COPIES, CARRY, ROLL] as Question[])("question %i: half targeted, all fitting, roll and pass even", (question) => {
-    const picks = pickMany(question, 600);
-    const targeted = picks.filter((p) => p.target !== null);
-    expect(targeted.length / picks.length).toBeGreaterThan(0.42);
-    expect(targeted.length / picks.length).toBeLessThan(0.58);
+  test.each(ALL)("question %i: half targeted, all fitting, roll and pass even", (question) => {
+    const targeted = picked.get(question)!.filter((p) => p.target !== null);
+    expect(targeted.length / PICKS).toBeGreaterThan(0.45);
+    expect(targeted.length / PICKS).toBeLessThan(0.55);
     expect(targeted.every((p) => p.target === question && fitsPractice(question, p.lobby, p.key))).toBe(true);
     const roll = targeted.filter((p) => p.key.play === "roll").length / targeted.length;
-    expect(roll).toBeGreaterThan(0.4);
-    expect(roll).toBeLessThan(0.6);
+    expect(roll).toBeGreaterThan(0.43);
+    expect(roll).toBeLessThan(0.57);
   });
 
-  test.each([COPIES, ROLL] as Question[])("question %i: gold and copies held don't give away the call", (question) => {
-    const picks = pickMany(question, 3000);
-    const brief = ({ lobby }: (typeof picks)[number]) => `${lobby.gold}/${lobby.copiesNeeded}`;
-    const lean = new Map<string, number>();
-    for (const p of picks.slice(0, 1500)) {
-      lean.set(brief(p), (lean.get(brief(p)) ?? 0) + (p.key.play === "roll" ? 1 : -1));
+  test.each(ALL)("question %i: the brief gives away neither the call nor a targeted lobby", (question) => {
+    const picks = picked.get(question)!;
+    for (const brief of [briefs.gold, briefs.unit]) {
+      expect(guessedRight(picks, brief, (p) => p.key.play === "roll")).toBeLessThan(0.56);
+      expect(guessedRight(picks, brief, (p) => p.target !== null)).toBeLessThan(0.56);
     }
-    const scored = picks.slice(1500);
-    const right = scored.filter((p) => (lean.get(brief(p)) ?? 0) >= 0 === (p.key.play === "roll"));
-    expect(right.length / scored.length).toBeLessThan(0.55);
-  });
-
-  test.each([HOLDERS, COPIES, CARRY, ROLL] as Question[])("question %i: the brief doesn't show whether it's targeted", (question) => {
-    const picks = pickMany(question, 3000);
-    const brief = ({ lobby }: (typeof picks)[number]) => `${lobby.gold}/${lobby.copiesNeeded}`;
-    const lean = new Map<string, number>();
-    for (const p of picks.slice(0, 1500)) {
-      lean.set(brief(p), (lean.get(brief(p)) ?? 0) + (p.target === null ? -1 : 1));
-    }
-    const scored = picks.slice(1500);
-    const right = scored.filter((p) => (lean.get(brief(p)) ?? 0) >= 0 === (p.target !== null));
-    expect(right.length / scored.length).toBeLessThan(0.55);
   });
 
   test("a tie practises every tied question", () => {
-    const rng = fewSeeds(3);
+    const rng = createRng(3);
     const targets = Array.from({ length: 60 }, () => pickPractice([CARRY, ROLL], set19, templates, rng).target);
     expect(new Set(targets)).toEqual(new Set([null, CARRY, ROLL]));
   });
@@ -123,7 +116,7 @@ describe("picked lobbies", () => {
   test("when nothing fits, the lobby is an ordinary one", () => {
     // No lobby fits a question that doesn't exist.
     const picks = Array.from({ length: 4 }, (_, i) =>
-      pickPractice([9 as Question], set19, templates, fewSeeds(i)));
+      pickPractice([9 as Question], set19, templates, createRng(i)));
     expect(picks.every((p) => p.target === null)).toBe(true);
   });
 });
