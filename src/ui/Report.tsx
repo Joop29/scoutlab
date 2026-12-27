@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { TIMERS } from "@/config/drill";
 import {
   buildReport,
@@ -154,9 +154,9 @@ function Accuracy({ report }: { report: ReportData }) {
               <tr key={question}>
                 <th scope="row">{question}</th>
                 {report.columns.map(({ seconds, tallies }) => (
-                  <td key={seconds}>{tallyText(tallies[q])}</td>
+                  <td key={seconds}>{tallyCell(tallies[q])}</td>
                 ))}
-                <td>{tallyText(report.all[q])}</td>
+                <td>{tallyCell(report.all[q])}</td>
               </tr>
             ))}
           </tbody>
@@ -187,8 +187,16 @@ function PracticeScores({ practice }: { practice: ReportData["practice"] }) {
   );
 }
 
+function tallyCell(tally: Tally): ReactNode {
+  if (tally.total > 0) return tallyText(tally);
+  return (
+    <span className="none-yet" role="img" aria-label="None yet">
+      –
+    </span>
+  );
+}
+
 function tallyText({ right, total }: Tally): string {
-  if (total === 0) return "None yet";
   const count = `${right} of ${total}`;
   if (total < DRILLS_FOR_PERCENT) return count;
   const rounded = Math.round((right / total) * 100);

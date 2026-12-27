@@ -91,7 +91,7 @@ export function Quiz({ lobby, onSubmit }: { lobby: Lobby; onSubmit: (answers: An
 
         <fieldset>
           <legend>Which side is {next}&apos;s carry on?</legend>
-          <p className="hint">Left or right as you saw it while scouting.</p>
+          <p className="hint">Left or right as you saw it while scouting</p>
           <div className="choices">
             <Radio name="side" label="Left" checked={carrySide === "left"} onPick={() => setCarrySide("left")} />
             <Radio name="side" label="Right" checked={carrySide === "right"} onPick={() => setCarrySide("right")} />
@@ -102,7 +102,7 @@ export function Quiz({ lobby, onSubmit }: { lobby: Lobby; onSubmit: (answers: An
           <legend>Roll for {target}, or play another unit?</legend>
           <p className="hint">
             This drill&apos;s rule: roll if your chance of reaching 2-star is at least{" "}
-            {percent(ROLL_THRESHOLD)}.
+            {percent(ROLL_THRESHOLD)}
           </p>
           <div className="choices">
             <Radio name="play" label={`Roll for ${target}`} checked={play === "roll"} onPick={() => setPlay("roll")} />
@@ -113,7 +113,7 @@ export function Quiz({ lobby, onSubmit }: { lobby: Lobby; onSubmit: (answers: An
         <button className="button" disabled={answers === null}>
           Check answers
         </button>
-        {answers === null && <p className="hint">Answer all four to continue.</p>}
+        {answers === null && <p className="hint">Answer all four to continue</p>}
       </form>
     </main>
   );

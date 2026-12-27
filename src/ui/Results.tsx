@@ -84,7 +84,7 @@ export function Results({ lobby, answers, actions, onAgain }: Props) {
       <MathPanel lobby={lobby} answerKey={key} target={target} />
 
       <h2>The boards again</h2>
-      <p>
+      <p className="boards-caption">
         Circled in red: every {target}, and {next.name}&apos;s carry.
       </p>
       {boards([lobby.me, ...useful])}

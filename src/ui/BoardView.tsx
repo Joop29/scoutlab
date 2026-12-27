@@ -39,6 +39,9 @@ export function BoardView({ player, evidence, note }: Props) {
   );
 }
 
+const LONG_WORD = 8;
+const hasLongWord = (name: string) => name.split(" ").some((word) => word.length >= LONG_WORD);
+
 function UnitTile({ unit, evidence }: { unit: Unit; evidence?: Evidence }) {
   const { name, cost } = championOf(unit.championId);
   const marks: string[] = [];
@@ -55,7 +58,9 @@ function UnitTile({ unit, evidence }: { unit: Unit; evidence?: Evidence }) {
           {"★".repeat(unit.star)}
         </span>
       </span>
-      <span className="unit-name">{name}</span>
+      <span className="unit-name" data-long={hasLongWord(name) || undefined}>
+        {name}
+      </span>
       {unit.items.length > 0 && (
         <span
           className="unit-items"

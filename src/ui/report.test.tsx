@@ -37,7 +37,8 @@ test("small boxes show counts only, and 10 drills adds a percentage", () => {
   expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
     "Question", "30 s", "15 s", "8 s", "All",
   ]);
-  expect(cells(/^Copies left/)).toEqual(["0 of 10 (0%)", "None yet", "0 of 1", "0 of 11 (0%)"]);
+  expect(cells(/^Copies left/)).toEqual(["0 of 10 (0%)", "–", "0 of 1", "0 of 11 (0%)"]);
+  expect(screen.getAllByRole("img", { name: "None yet" })).toHaveLength(4);
   expect(cells(/^Carry side/)[0]).toBe("10 of 10 (100%)");
 });
 
