@@ -14,22 +14,13 @@ export type WeakSpot =
   | { kind: "none" }
   | { kind: "found"; questions: number[] };
 
-export type CountHabit = {
-  lean: "tooMany" | "tooFew" | "even";
-  /** Misses in the leaning direction. */
-  times: number;
-  misses: number;
-  /** Average copies off, for misses in the leaning direction. */
-  averageOff: number;
-};
+export type CountHabit =
+  | { lean: "even"; misses: number }
+  /** `times` and `averageOff` cover only the misses in the leaning direction. */
+  | { lean: "tooMany" | "tooFew"; times: number; misses: number; averageOff: number };
 
 /** One wrong answer can both miss a holder and name a player who isn't one. */
-export type HolderHabit = {
-  lean: "missed" | "wronglyNamed" | "even";
-  missed: number;
-  wronglyNamed: number;
-  misses: number;
-};
+export type HolderHabit = { missed: number; wronglyNamed: number; misses: number };
 
 export type Report = {
   drills: number;
@@ -91,8 +82,9 @@ function findCountHabit(misses: KeyedAttempt[]): CountHabit | null {
   const off = misses.map((a) => a.answers.copiesLeft - a.key.copiesLeft);
   const over = off.filter((n) => n > 0);
   const under = off.filter((n) => n < 0);
-  const lean = over.length === under.length ? "even" : over.length > under.length ? "tooMany" : "tooFew";
-  const leaning = lean === "even" ? off : lean === "tooMany" ? over : under;
+  if (over.length === under.length) return { lean: "even", misses: misses.length };
+  const lean = over.length > under.length ? "tooMany" : "tooFew";
+  const leaning = lean === "tooMany" ? over : under;
   const averageOff = leaning.reduce((sum, n) => sum + Math.abs(n), 0) / leaning.length;
   return { lean, times: leaning.length, misses: misses.length, averageOff };
 }
@@ -103,6 +95,5 @@ function findHolderHabit(misses: KeyedAttempt[]): HolderHabit | null {
   const wronglyNamed = misses.filter((a) =>
     a.answers.contesters.some((i) => !a.key.contesters.includes(i)),
   ).length;
-  const lean = missed === wronglyNamed ? "even" : missed > wronglyNamed ? "missed" : "wronglyNamed";
-  return { lean, missed, wronglyNamed, misses: misses.length };
+  return { missed, wronglyNamed, misses: misses.length };
 }

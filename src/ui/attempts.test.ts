@@ -42,6 +42,9 @@ test.each([
   ["no answers", { ...attempt, answers: undefined }],
   ["a bad copy count", { ...attempt, answers: { ...attempt.answers, copiesLeft: "4" } }],
   ["a bad timer", { ...attempt, seconds: "30" }],
+  ["a timer below zero", { ...attempt, seconds: -5 }],
+  ["an unknown call", { ...attempt, answers: { ...attempt.answers, play: "fold" } }],
+  ["bad holders", { ...attempt, answers: { ...attempt.answers, contesters: ["1"] } }],
   ["a bad seed", { ...attempt, seed: null }],
 ])("a damaged entry (%s) is skipped and the rest are kept", (_, bad) => {
   store([bad, attempt]);

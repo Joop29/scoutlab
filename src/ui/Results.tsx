@@ -60,7 +60,7 @@ export function Results({ lobby, answers, onNext }: Props) {
         <button className="button" onClick={onNext}>
           Next lobby
         </button>
-        <Link href="/report">See your report</Link>
+        <Link href="/report" prefetch={false}>See your report</Link>
       </div>
 
       <MathPanel lobby={lobby} answerKey={key} target={target} />

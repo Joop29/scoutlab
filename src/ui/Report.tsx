@@ -12,7 +12,7 @@ import {
   type WeakSpot,
 } from "@/core/report";
 import { clearAttempts, readAttempts } from "./attempts";
-import { copiesText, percent } from "./names";
+import { copiesText } from "./names";
 import { PhaseHeading } from "./PhaseHeading";
 
 const QUESTIONS = ["Who holds your unit", "Copies left", "Carry side", "Roll or not"];
@@ -28,6 +28,7 @@ export function Report() {
       <main className="page report" key="empty">
         <PhaseHeading>Your report</PhaseHeading>
         <p className="lead">No drills yet. Finish one, and this page starts showing what you miss.</p>
+        <p>Drills are saved in this browser. If it blocks site storage, they can&apos;t be saved.</p>
         <Link href="/" className="button">
           Play a drill
         </Link>
@@ -36,9 +37,10 @@ export function Report() {
   }
 
   const report = buildReport(saved, TIMERS);
+  const reread = () => setSaved(readAttempts());
   const clear = () => {
     clearAttempts();
-    setSaved(readAttempts());
+    reread();
   };
 
   return (
@@ -51,7 +53,7 @@ export function Report() {
         <Link href="/" className="button">
           Play a drill
         </Link>
-        <ClearDrills saved={saved.length} onClear={clear} />
+        <ClearDrills saved={saved.length} onAsk={reread} onClear={clear} />
       </div>
     </main>
   );
@@ -70,7 +72,7 @@ function WeakSpotPanel({ weakSpot, all }: { weakSpot: WeakSpot; all: Tally[] }) 
       return (
         <section className="weak-spot">
           <h2>No weak spot yet</h2>
-          <p>You got every question right. Try a shorter timer.</p>
+          <p>You got every question right.</p>
         </section>
       );
     case "found": {
@@ -105,20 +107,15 @@ function Habits({ count, holders }: { count: CountHabit | null; holders: HolderH
   );
 }
 
-function countText({ lean, times, misses, averageOff }: CountHabit): string {
-  const size = `by about ${copiesText(Math.round(averageOff))}`;
-  if (lean === "even") return `When you miscount, you go too high as often as too low, ${size}.`;
-  const direction = lean === "tooMany" ? "too many" : "too few";
-  return `When you miscount, you usually think there are ${direction} left (${times} of ${misses} misses), ${size}.`;
+function countText(habit: CountHabit): string {
+  if (habit.lean === "even") return "When you miscount, you go too high as often as too low.";
+  const direction = habit.lean === "tooMany" ? "too many" : "too few";
+  const size = copiesText(Math.round(habit.averageOff));
+  return `When you miscount, you usually think there are ${direction} left (${habit.times} of ${habit.misses} misses), by about ${size}.`;
 }
 
-function holderText({ lean, missed, wronglyNamed, misses }: HolderHabit): string {
-  if (lean === "even") {
-    return "When you get the holders wrong, you miss a player who has your unit as often as you name one who doesn't.";
-  }
-  return lean === "missed"
-    ? `When you get the holders wrong, you usually miss a player who has your unit (${missed} of ${misses} misses).`
-    : `When you get the holders wrong, you usually name a player who doesn't have your unit (${wronglyNamed} of ${misses} misses).`;
+function holderText({ missed, wronglyNamed, misses }: HolderHabit): string {
+  return `Of ${misses} wrong answers about who holds your unit, ${missed} missed a player who has it and ${wronglyNamed} named a player who doesn't.`;
 }
 
 function Accuracy({ report }: { report: ReportData }) {
@@ -162,25 +159,40 @@ function Accuracy({ report }: { report: ReportData }) {
 function tallyText({ right, total }: Tally): string {
   if (total === 0) return "None yet";
   const count = `${right} of ${total}`;
-  return total >= DRILLS_FOR_PERCENT ? `${count} (${percent(right / total)})` : count;
+  if (total < DRILLS_FOR_PERCENT) return count;
+  const rounded = Math.round((right / total) * 100);
+  // Only a clean sheet shows 100%, and only a blank one shows 0%.
+  const shown = right === 0 || right === total ? rounded : Math.min(99, Math.max(1, rounded));
+  return `${count} (${shown}%)`;
 }
 
-function ClearDrills({ saved, onClear }: { saved: number; onClear: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
+type ClearProps = { saved: number; onAsk: () => void; onClear: () => void };
+
+function ClearDrills({ saved, onAsk, onClear }: ClearProps) {
+  const [step, setStep] = useState<"idle" | "asking" | "kept">("idle");
+  if (step !== "asking") {
+    const ask = () => {
+      onAsk();
+      setStep("asking");
+    };
     return (
-      <button className="button button-quiet" onClick={() => setAsking(true)}>
+      <button key="ask" className="button button-quiet" autoFocus={step === "kept"} onClick={ask}>
         Clear my drills
       </button>
     );
   }
   return (
     <div className="actions" role="group" aria-label="Clear my drills">
-      <p>This deletes your saved drills and can&apos;t be undone.</p>
-      <button className="button button-danger" onClick={onClear}>
+      <p id="clear-warning">This deletes your saved drills and can&apos;t be undone.</p>
+      <button className="button button-danger" aria-describedby="clear-warning" onClick={onClear}>
         Clear {drillsText(saved)}
       </button>
-      <button className="button button-quiet" autoFocus onClick={() => setAsking(false)}>
+      <button
+        className="button button-quiet"
+        aria-describedby="clear-warning"
+        autoFocus
+        onClick={() => setStep("kept")}
+      >
         Keep them
       </button>
     </div>

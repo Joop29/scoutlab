@@ -67,10 +67,20 @@ test("the count habit gives the usual direction and its average size", () => {
   });
 });
 
-test("an even split has no lean", () => {
+test("counting too few is reported as too few", () => {
+  const off = (copiesLeft: number) => drill([1], {}, { copiesLeft });
+  expect(report([off(4), off(3), off(2), off(3), off(9)]).countHabit).toEqual({
+    lean: "tooFew",
+    times: 4,
+    misses: 5,
+    averageOff: 2,
+  });
+});
+
+test("an even split has no lean and no size", () => {
   const off = (copiesLeft: number) => drill([1], {}, { copiesLeft });
   const r = report([off(6), off(6), off(6), off(4), off(4), off(4)]);
-  expect(r.countHabit).toMatchObject({ lean: "even", misses: 6 });
+  expect(r.countHabit).toEqual({ lean: "even", misses: 6 });
 });
 
 test("habits need 5 misses that saved the right answers", () => {
@@ -88,5 +98,5 @@ test("the holder habit separates missed holders from wrong names", () => {
   const named = (contesters: number[]) => drill([0], {}, { contesters });
   const r = report([named([1]), named([4]), named([]), named([1, 4, 6]), named([1, 6])]);
   // [1, 6] both misses player 4 and wrongly names player 6.
-  expect(r.holderHabit).toEqual({ lean: "missed", missed: 4, wronglyNamed: 2, misses: 5 });
+  expect(r.holderHabit).toEqual({ missed: 4, wronglyNamed: 2, misses: 5 });
 });

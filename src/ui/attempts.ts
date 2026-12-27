@@ -29,6 +29,7 @@ function parseAttempt(x: unknown): Attempt | null {
     !isWhole(x.seed) ||
     !isWhole(x.generatorVersion) ||
     !isWhole(x.seconds) ||
+    x.seconds <= 0 ||
     !isAnswers(x.answers) ||
     !Array.isArray(x.correct) ||
     x.correct.length !== 4 ||

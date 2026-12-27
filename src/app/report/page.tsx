@@ -1,13 +1,8 @@
-"use client";
+import type { Metadata } from "next";
+import { ReportLoader } from "@/ui/ReportLoader";
 
-import dynamic from "next/dynamic";
-
-// Saved drills only exist in the browser, so there is nothing to prerender.
-const Report = dynamic(() => import("@/ui/Report").then((m) => m.Report), {
-  ssr: false,
-  loading: () => <main className="page">Reading your drills…</main>,
-});
+export const metadata: Metadata = { title: "Your report | ScoutLab" };
 
 export default function ReportPage() {
-  return <Report />;
+  return <ReportLoader />;
 }

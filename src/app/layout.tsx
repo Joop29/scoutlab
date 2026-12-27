@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Footer } from "@/ui/Footer";
+import { Header } from "@/ui/Header";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
@@ -16,12 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={archivo.variable}>
       <body>
-        <header className="header">
-          <Link href="/" className="wordmark">
-            ScoutLab
-          </Link>
-          <Link href="/report">Your report</Link>
-        </header>
+        <Header />
         {children}
         <Footer />
       </body>

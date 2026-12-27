@@ -14,8 +14,8 @@ Show a player which scouting question they get wrong, and how, so they know what
 
 1. **Weak spot.** The question with the fewest right answers. Ties name every tied question. Needs 10 drills. Before that, say how many more are needed. With no wrong answers, say there is no weak spot.
 2. **Habits.** Needs 5 misses on that question, from drills that saved the right answers.
-   - Copies left: whether misses are usually too many or too few, and by how much on average in that direction.
-   - Holders: whether wrong answers usually miss a player who has the unit or name one who doesn't. One answer can do both.
+   - Copies left: whether misses are usually too many or too few, and by how much on average in that direction. An even split gives no size.
+   - Holders: how many wrong answers missed a player who has the unit, and how many named one who doesn't. Both numbers always show, because one answer can do both.
 3. **Table.** Four questions by timer, plus all timers. Boxes show "2 of 6". A percentage joins the count at 10 drills.
 4. **Clear my drills.** Asks for confirmation, because it can't be undone.
 

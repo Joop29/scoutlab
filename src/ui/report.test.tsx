@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { Attempt } from "@/core/types";
 import { ATTEMPTS_KEY, readAttempts } from "./attempts";
 import { Report } from "./Report";
-import { click, finishDrill } from "./testUtils";
+import { click, finishDrill, fillQuiz, openApp } from "./testUtils";
 
 const drill = (seed: number, change: Partial<Attempt> = {}): Attempt => ({
   seed,
@@ -55,6 +55,43 @@ test("the weak spot and count habit are written out", () => {
   ).toBeInTheDocument();
 });
 
+/** Drills that miss the copy count by these amounts, from a real count of 5. */
+const miscounts = (offs: number[]) =>
+  offs.map((off, i) => drill(i, { answers: { contesters: [1], copiesLeft: 5 + off, carrySide: "left", play: "roll" } }));
+
+test.each([
+  [[2, 2, 1, 2, -1], "When you miscount, you usually think there are too many left (4 of 5 misses), by about 2 copies."],
+  [[-1, -1, -1, -1, 3], "When you miscount, you usually think there are too few left (4 of 5 misses), by about 1 copy."],
+  [[1, 1, 1, -5, -5, -5], "When you miscount, you go too high as often as too low."],
+])("miscounts of %j read as advice", (offs, advice) => {
+  open(miscounts(offs));
+  expect(screen.getByText(advice)).toBeInTheDocument();
+});
+
+test("the holder habit gives both numbers, even with no count habit", () => {
+  const named = (seed: number, contesters: number[]) =>
+    drill(seed, {
+      correct: [false, true, true, true],
+      answers: { contesters, copiesLeft: 5, carrySide: "left", play: "roll" },
+    });
+  open([named(1, []), named(2, []), named(3, []), named(4, [2]), named(5, [1, 2])]);
+  expect(
+    screen.getByText("Of 5 wrong answers about who holds your unit, 4 missed a player who has it and 2 named a player who doesn't."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/When you miscount/)).not.toBeInTheDocument();
+});
+
+test("percentages never round up to perfect or down to nothing", () => {
+  open([...drills(1, { correct: [false, true, false, true] }), ...Array.from({ length: 199 }, (_, i) => drill(i + 1, { correct: [true, false, true, true] }))]);
+  expect(cells(/^Who holds/)[3]).toBe("199 of 200 (99%)");
+  expect(cells(/^Copies left/)[3]).toBe("1 of 200 (1%)");
+});
+
+test("percentages are whole numbers near half", () => {
+  open(Array.from({ length: 201 }, (_, i) => drill(i, { correct: [i < 100, true, true, true] })));
+  expect(cells(/^Who holds/)[3]).toBe("100 of 201 (50%)");
+});
+
 test("tied weak spots are both named", () => {
   open(drills(10, { correct: [true, false, true, false] }));
   expect(screen.getByRole("heading", { name: "Your weak spots: copies left and roll or not" })).toBeInTheDocument();
@@ -76,6 +113,31 @@ test("clearing asks first, and keeping changes nothing", () => {
   click("Clear 3 drills");
   expect(readAttempts()).toEqual([]);
   expect(screen.getByText(/No drills yet/)).toBeInTheDocument();
+});
+
+test("keeping your drills puts focus back on the button", () => {
+  open(drills(3));
+  click("Clear my drills");
+  expect(screen.getByRole("button", { name: "Keep them" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Keep them" })).toHaveAccessibleDescription(/can't be undone/);
+  click("Keep them");
+  expect(screen.getByRole("button", { name: "Clear my drills" })).toHaveFocus();
+});
+
+test("the clear button counts drills finished in another tab since you opened the page", () => {
+  open(drills(3));
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(drills(7)));
+  click("Clear my drills");
+  expect(screen.getByRole("button", { name: "Clear 7 drills" })).toBeInTheDocument();
+});
+
+test("the drill saves the timer you picked", () => {
+  const { key } = openApp(1);
+  click(/8 seconds/);
+  click("I'm done scouting");
+  fillQuiz(key);
+  click("Check answers");
+  expect(readAttempts()[0].seconds).toBe(8);
 });
 
 test("the clear button counts replays too, because it deletes them", () => {
