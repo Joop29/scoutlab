@@ -8,8 +8,13 @@ export const COPIES_FOR_TWO_STAR = 3;
  * what opponents hold, so gold alone never answers the question.
  */
 export const GOLD_RANGE = { 1: [36, 60], 2: [18, 40] } as const;
+/**
+ * How often a 4-cost on a board is 2-star, apart from the target. Our estimate for 4-2, not a
+ * sourced number.
+ */
+export const TWO_STAR_FOUR_COST_CHANCE = 0.1;
 /** Raise this when code, config or templates change what a seed produces. */
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;
 export const CARRY_ITEMS = [
   "Infinity Edge",
   "Last Whisper",

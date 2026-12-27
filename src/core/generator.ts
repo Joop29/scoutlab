@@ -5,13 +5,15 @@ import {
   GENERATOR_VERSION,
   GOLD_RANGE,
   ROLL_THRESHOLD,
+  TWO_STAR_FOUR_COST_CHANCE,
 } from "@/config/drill";
 import { Pool, copiesOf } from "./pool";
 import { createRng, type Rng } from "./rng";
 import { TARGET_COST, solve } from "./solve";
-import type { Champion, Hex, Lobby, Play, Player, SetConfig, Star, Template, Unit } from "./types";
+import type { Champion, Cost, Hex, Lobby, Play, Player, SetConfig, Star, Template, Unit } from "./types";
 
 const MAX_ATTEMPTS = 1000;
+const LEVEL = 8;
 const OPPONENTS = 7;
 const MAX_RIVALS = 3;
 const RIVAL_COPIES = [1, 1, 2, 3, 4] as const;
@@ -31,6 +33,7 @@ type Context = {
   base: Champion[];
   templates: Template[];
   target: Champion;
+  shopOdds: Record<Cost, number>;
 };
 
 export function generateLobby(seed: number, cfg: SetConfig, templates: Template[]): Lobby {
@@ -66,7 +69,8 @@ function tryLobby(
   const base = cfg.champions.filter((c) => !c.needsUnlock);
   const target = rng.pick(base.filter((c) => c.cost === TARGET_COST));
   const champions = new Map(cfg.champions.map((c) => [c.id, c]));
-  const ctx: Context = { rng, pool, champions, base, templates, target };
+  const shopOdds = cfg.shopOdds[LEVEL];
+  const ctx: Context = { rng, pool, champions, base, templates, target, shopOdds };
 
   // Deal every copy of the target first, so no filler unit can take one.
   pool.take(target.id, held);
@@ -83,7 +87,7 @@ function tryLobby(
     patch: cfg.patch,
     stage: "4-2",
     me,
-    level: 8,
+    level: LEVEL,
     gold,
     targetId: target.id,
     copiesNeeded: (COPIES_FOR_TWO_STAR - held) as 1 | 2,
@@ -140,13 +144,22 @@ function buildPlayer(ctx: Context, name: string, deal: TargetDeal): Player | nul
     // A third one-star would combine into a two-star, so it can't sit on a bench.
     const oneStars = (id: string) =>
       [...units, ...bench].filter((u) => u.championId === id && u.star === 1).length;
-    const { id } = rng.pick(
+    const { id } = pickFromShop(
+      ctx,
       base.filter((c) => c.id !== target.id && pool.left(c.id) > 0 && oneStars(c.id) < 2),
     );
     pool.take(id, 1);
     bench.push({ championId: id, star: 1, items: [] });
   }
   return { name, board: units, bench: shuffle(rng, bench) };
+}
+
+/** Picks a cost by the shop odds, then any candidate of that cost. */
+function pickFromShop({ rng, shopOdds }: Context, candidates: Champion[]): Champion {
+  const costs = ([1, 2, 3, 4, 5] as const).filter((cost) => candidates.some((c) => c.cost === cost));
+  let roll = rng.next() * costs.reduce((sum, cost) => sum + shopOdds[cost], 0);
+  const cost = costs.find((c) => (roll -= shopOdds[c]) < 0) ?? costs[costs.length - 1];
+  return rng.pick(candidates.filter((c) => c.cost === cost));
 }
 
 /** Takes the wanted champion from the pool, or a similar one when it can't. */
@@ -161,17 +174,19 @@ function takeUnit({ rng, pool, champions, base, target }: Context, id: string, t
       !taken.has(c.id) &&
       c.line === wanted.line &&
       Math.abs(c.cost - wanted.cost) <= 1 &&
-      pool.left(c.id) >= copiesOf(star),
+      pool.left(c.id) >= copiesOf(2),
   );
   if (swaps.length === 0) return null;
   const swap = rng.pick(swaps);
-  pool.take(swap.id, copiesOf(star));
-  return { championId: swap.id, star, items: [] };
+  // The swap can cost more than the wanted unit, so it gets its own star level.
+  const swapStar = starFor(rng, swap);
+  pool.take(swap.id, copiesOf(swapStar));
+  return { championId: swap.id, star: swapStar, items: [] };
 }
 
 function starFor(rng: Rng, { cost }: Champion): Star {
   if (cost === 5) return 1;
-  return cost === 4 ? rng.pick([1, 2] as const) : 2;
+  return cost === 4 && rng.next() >= TWO_STAR_FOUR_COST_CHANCE ? 1 : 2;
 }
 
 function giveItems(rng: Rng, units: Unit[], carryIndex: number) {

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { set19, templates } from "@/config";
-import { GENERATOR_VERSION } from "@/config/drill";
+import { GENERATOR_VERSION, TWO_STAR_FOUR_COST_CHANCE } from "@/config/drill";
 import { generateLobby } from "./generator";
 import { findCarry, solve } from "./solve";
-import type { AnswerKey, Lobby } from "./types";
+import type { AnswerKey, Cost, Lobby } from "./types";
 
 const SEEDS = 10_000;
 const champion = new Map(set19.champions.map((c) => [c.id, c]));
@@ -130,6 +130,29 @@ test("you hold one or two copies and need the rest of three", () => {
   }
 });
 
+/** Every unit in every lobby except the target, which is dealt by its own rules. */
+const others = (zone: "board" | "bench") =>
+  lobbies.flatMap(({ lobby }) =>
+    [lobby.me, ...lobby.opponents].flatMap((p) => p[zone].filter((u) => u.championId !== lobby.targetId)),
+  );
+const costOf = (id: string) => champion.get(id)!.cost;
+
+test("benches follow the shop odds, so 5-costs are rare", () => {
+  const bench = others("bench");
+  for (const cost of [1, 2, 3, 4, 5] as Cost[]) {
+    const seen = bench.filter((u) => costOf(u.championId) === cost).length / bench.length;
+    expect(Math.abs(seen - set19.shopOdds[8][cost])).toBeLessThan(0.01);
+  }
+});
+
+test("2-star 4-costs are as rare as the config says, and 5-costs are never 2-star", () => {
+  const board = others("board");
+  const fours = board.filter((u) => costOf(u.championId) === 4);
+  const twoStar = fours.filter((u) => u.star === 2).length / fours.length;
+  expect(Math.abs(twoStar - TWO_STAR_FOUR_COST_CHANCE)).toBeLessThan(0.02);
+  expect(board.filter((u) => costOf(u.championId) === 5 && u.star > 1)).toEqual([]);
+});
+
 test("zero to three opponents contest you, and every count happens", () => {
   const seen = new Set(lobbies.map(({ key }) => key.contesters.length));
   expect([...seen].sort()).toEqual([0, 1, 2, 3]);
@@ -147,7 +170,10 @@ test("nobody holds three one-stars of a champion, because TFT would combine them
 
 // Fails when a seed starts to produce something else. If you meant that, raise GENERATOR_VERSION
 // in src/config/drill.ts and add the new version's fingerprint here.
-const FINGERPRINTS: Record<number, string> = { 3: "80462a1936156822" };
+const FINGERPRINTS: Record<number, string> = {
+  3: "80462a1936156822",
+  4: "80d926d31bdddeec",
+};
 
 test("seeds only change when the generator version does", () => {
   const sample = lobbies.slice(0, 200).map(({ lobby }) => lobby);

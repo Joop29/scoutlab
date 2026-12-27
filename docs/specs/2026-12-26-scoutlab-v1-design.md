@@ -94,7 +94,7 @@ Level 8 shop odds: 15 / 20 / 32 / 30 / 3 percent. The champion table, templates,
 2. Fill the pool with champions that need no unlock.
 3. Pick the target from the 4-costs. Take your copies.
 4. Pick 0–3 rivals. Each gets 1 to 4 copies on board, bench or both.
-5. Fill all eight boards from templates, eight units each, taking every unit from the pool. If a unit is short, already on that board, or is the target on a non-rival's board, swap in one of the same line and a cost within 1. Add 2–5 random one-star bench units, never the target.
+5. Fill all eight boards from templates, eight units each, taking every unit from the pool. If a unit is short, already on that board, or is the target on a non-rival's board, swap in one of the same line and a cost within 1. One- to three-costs are 2-star, five-costs are 1-star, and a four-cost is 2-star 10% of the time. That 10% is our estimate for 4-2, not a sourced number. Add 2–5 one-star bench units, never the target. Pick each one's cost by the level 8 shop odds.
 6. Place units. Each opponent has **exactly one** three-item unit, its carry, in columns 0–1 or 5–6. Back-line carries go in row 3. **(call)** Melee carries go in row 1, because a melee carry in the back corner isn't realistic.
 7. Work out the answers from the finished lobby only. If the goal is missed or the chance is from 45% to 55%, go back to step 2 with the next random numbers.
 
@@ -125,6 +125,7 @@ src/ui/      brief, scout, quiz, results
 - No two units share a hex; every opponent has exactly one three-item unit, never in columns 2–4.
 - Roll answers make up 45–55% of 10,000 seeds.
 - Guessing from gold and copies held alone scores under 55%.
+- Bench costs match the shop odds to within 1 point. Four-costs are 2-star as often as the config says, and five-costs never are.
 - Odds match a 100,000-run simulation to within 1 point.
 - Fewer copies left never raises the odds; fewer than needed gives 0.
 
