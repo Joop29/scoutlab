@@ -75,6 +75,18 @@ describe("picked lobbies", () => {
     expect(roll).toBeLessThan(0.6);
   });
 
+  test.each([COPIES, ROLL] as Question[])("question %i: gold and copies held don't give away the call", (question) => {
+    const picks = pickMany(question, 3000);
+    const brief = ({ lobby }: (typeof picks)[number]) => `${lobby.gold}/${lobby.copiesNeeded}`;
+    const lean = new Map<string, number>();
+    for (const p of picks.slice(0, 1500)) {
+      lean.set(brief(p), (lean.get(brief(p)) ?? 0) + (p.key.play === "roll" ? 1 : -1));
+    }
+    const scored = picks.slice(1500);
+    const right = scored.filter((p) => (lean.get(brief(p)) ?? 0) >= 0 === (p.key.play === "roll"));
+    expect(right.length / scored.length).toBeLessThan(0.55);
+  });
+
   test("a tie practises every tied question", () => {
     const rng = createRng(3);
     const targets = Array.from({ length: 60 }, () => pickPractice([CARRY, ROLL], set19, templates, rng).target);

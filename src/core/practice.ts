@@ -2,7 +2,7 @@ import { ROLL_THRESHOLD } from "@/config/drill";
 import { generateLobby } from "./generator";
 import type { Rng } from "./rng";
 import { findCarry, sideOf, solve } from "./solve";
-import type { AnswerKey, Lobby, Player, Question, SetConfig, Template, Unit } from "./types";
+import type { AnswerKey, Lobby, Play, Player, Question, SetConfig, Template, Unit } from "./types";
 
 const CLOSE_TO_LINE = 0.15;
 const MAX_TRIES = 500;
@@ -23,15 +23,23 @@ export function pickPractice(
   if (!targeted) return { seed: seed(), target: null };
 
   const target = rng.pick(weakest);
-  // Chosen before the search. Hard lobbies lean heavily toward one call, which would give it away.
-  const play = rng.pick(["roll", "other"] as const);
+  // Hard lobbies lean toward one call, and gold can hint at which. So find a roll and a pass that
+  // look the same in the brief, then flip a coin between them.
+  const found: { seed: number; lobby: Lobby; play: Play }[] = [];
   for (let i = 0; i < MAX_TRIES; i++) {
     const candidate = seed();
     const lobby = generateLobby(candidate, cfg, templates);
     const key = solve(lobby, cfg);
-    if (key.play === play && fitsPractice(target, lobby, key)) return { seed: candidate, target };
+    if (!fitsPractice(target, lobby, key)) continue;
+    const twin = found.find((f) => f.play !== key.play && sameBrief(f.lobby, lobby));
+    if (twin) return { seed: rng.pick([candidate, twin.seed]), target };
+    found.push({ seed: candidate, lobby, play: key.play });
   }
   return { seed: seed(), target: null };
+}
+
+function sameBrief(a: Lobby, b: Lobby): boolean {
+  return a.copiesNeeded === b.copiesNeeded && a.gold === b.gold;
 }
 
 /** Whether a lobby tests the way people usually get this question wrong. */

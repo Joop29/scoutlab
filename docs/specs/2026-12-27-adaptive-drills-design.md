@@ -26,8 +26,8 @@ Give a player more of the situations they get wrong. The scouting report already
 ## Rules
 
 - Half the lobbies are normal, decided by a coin flip each time.
-- For a targeted lobby, flip a coin for roll or pass first, then look for a lobby that fits both. Without this, "copies left" lobbies would mean pass 93% of the time.
-- Look through up to 500 random seeds. The rarest kind is about 1 in 30. If none fits, serve a normal lobby.
+- For a targeted lobby, find a roll and a pass that fit and have the same gold and copies held, then flip a coin between them. Otherwise "copies left" lobbies would mean pass 93% of the time. Matching the call but not the gold still let gold predict it 62% of the time.
+- Look through up to 500 random seeds. If no such pair turns up, serve a normal lobby.
 - The generator doesn't change. A practice lobby is an ordinary seed, so its link works for anyone.
 - Targeted drills are saved with the question they tested. They stay out of the table, the weak spot and the habits, and get their own line: the score on the tested question only.
 - The weak spot uses the last 20 normal drills. The table uses all normal drills.
