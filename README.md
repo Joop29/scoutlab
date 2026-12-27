@@ -2,6 +2,16 @@
 
 A side project: a practice site for reading boards in Teamfight Tactics. You get a board, a target unit and a timer. You look through seven opponents' boards, answer four questions from memory, then see what a wrong copy count does to your odds.
 
+![A drill in progress. The heading says "Find every Xayah" with 22 seconds left, above Player 7's board and bench.](docs/images/drill.png)
+
+Afterwards you see what you missed and what it cost:
+
+![The results page. A count of 5 copies left suggested a 70% chance, but the real chance was 39%.](docs/images/results.png)
+
+Every copy you were looking for is circled:
+
+![Two boards with each Xayah circled in red and labeled with how many copies it counts for.](docs/images/boards.png)
+
 Your report, at `/report`, shows which question you miss most. It uses drills saved in your browser. After 10 drills, **Practice this** picks lobbies that test that question.
 
 The Daily Lobby, at `/daily`, is the same for everyone on a given date. The date is the seed, so raising `GENERATOR_VERSION` changes that day's lobby. Update near midnight.
