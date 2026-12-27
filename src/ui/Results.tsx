@@ -5,7 +5,7 @@ import { grade, missCost } from "@/core/grading";
 import { rollsFor } from "@/core/odds";
 import { heldCopies } from "@/core/pool";
 import { TARGET_COST, fourCostsLeft, playFor, solve } from "@/core/solve";
-import type { AnswerKey, Answers, Lobby, MissCost } from "@/core/types";
+import type { AnswerKey, Answers, Lobby, MissCost, Player } from "@/core/types";
 import { BoardView } from "./BoardView";
 import { PLAY_TEXT, championOf, copiesText, percent } from "./names";
 import { PhaseHeading } from "./PhaseHeading";
@@ -25,6 +25,23 @@ export function Results({ lobby, answers, actions, onAgain }: Props) {
   const miss = missCost(answers.copiesLeft, lobby, set19);
   const target = championOf(lobby.targetId).name;
   const next = lobby.opponents[lobby.nextOpponent];
+
+  const worthSeeing = (_: Player, i: number) =>
+    key.contesters.includes(i) || answers.contesters.includes(i) || i === lobby.nextOpponent;
+  const useful = lobby.opponents.filter(worthSeeing);
+  const others = lobby.opponents.filter((p) => !useful.includes(p));
+  const boards = (shown: Player[]) => (
+    <div className="all-boards">
+      {shown.map((player) => (
+        <BoardView
+          key={player.name}
+          player={player}
+          evidence={{ targetId: lobby.targetId, showCarry: player === next }}
+          note={player === next ? "Next fight" : undefined}
+        />
+      ))}
+    </div>
+  );
 
   const players = (indexes: number[]) =>
     indexes.length === 0
@@ -70,16 +87,15 @@ export function Results({ lobby, answers, actions, onAgain }: Props) {
       <p>
         Circled in red: every {target}, and {next.name}&apos;s carry.
       </p>
-      <div className="all-boards">
-        {[lobby.me, ...lobby.opponents].map((player) => (
-          <BoardView
-            key={player.name}
-            player={player}
-            evidence={{ targetId: lobby.targetId, showCarry: player === next }}
-            note={player === next ? "Next fight" : undefined}
-          />
-        ))}
-      </div>
+      {boards([lobby.me, ...useful])}
+      {others.length > 0 && (
+        <details className="other-boards">
+          <summary>
+            {others.length} {others.length === 1 ? "board" : "boards"} with nothing to find
+          </summary>
+          {boards(others)}
+        </details>
+      )}
       {onAgain && (
         <button className="button" onClick={onAgain}>
           Play another lobby

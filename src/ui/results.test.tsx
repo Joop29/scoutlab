@@ -84,3 +84,32 @@ test("next lobby goes back to a brief with a new seed", () => {
   expect(window.location.search).not.toBe("?seed=1");
   expect(within(document.body).getByRole("button", { name: /30 seconds/ })).toBeInTheDocument();
 });
+
+/** Names of the boards shown before "The other boards" is opened, and the ones inside it. */
+function boardGroups() {
+  const all = [...document.querySelectorAll(".board-title")];
+  const names = (boards: Element[]) => boards.map((b) => b.firstChild!.textContent);
+  return {
+    shown: names(all.filter((b) => !b.closest("details"))),
+    folded: names(all.filter((b) => b.closest("details"))),
+  };
+}
+
+test("boards with nothing to find are folded away", () => {
+  const { lobby, key } = finishDrill(findSeed((_, k) => k.contesters.length === 1));
+  const useful = lobby.opponents.filter((_, i) => key.contesters.includes(i) || i === lobby.nextOpponent);
+  const { shown, folded } = boardGroups();
+  expect(shown).toEqual(["Your board", ...useful.map((p) => `${p.name}'s board`)]);
+  expect(folded).toHaveLength(7 - useful.length);
+  expect(document.querySelector("details")).not.toHaveAttribute("open");
+  expect(screen.getByText(`${folded.length} boards with nothing to find`)).toBeInTheDocument();
+});
+
+test("a player you wrongly named is shown, so you can see why not", () => {
+  let wrong = -1;
+  const { lobby } = finishDrill(findSeed((_, k) => k.contesters.length === 1), (key) => {
+    wrong = [0, 1, 2, 3, 4, 5, 6].find((i) => !key.contesters.includes(i) && i !== 0)!;
+    return { contesters: [...key.contesters, wrong] };
+  });
+  expect(boardGroups().shown).toContain(`${lobby.opponents[wrong].name}'s board`);
+});
